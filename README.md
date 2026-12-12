@@ -1,4 +1,4 @@
-## HipparchiaGoServer v2.1.3
+## HipparchiaGoServer v2.1.4
 
 ### WARNING: REQUIRES A DATABASE BUILT WITH `HipparchiaGoBuilder`
 [look under`migration` below for further details]
