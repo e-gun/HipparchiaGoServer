@@ -25,7 +25,7 @@ func GetMorphMatch(word string, lang string) []str.DbMorphology {
 		PSQQ = "SELECT %s FROM %s_morphology WHERE observed_form = '%s'"
 	)
 
-	dbconn := getdbconnection()
+	dbconn := GetDBConnection()
 	defer dbconn.Release()
 
 	psq := fmt.Sprintf(PSQQ, FLDS, lang, word)
@@ -62,7 +62,7 @@ func ArrayToGetRequiredMorphObjects(wordlist []string) map[string]str.DbMorpholo
 		CHUNKSIZE = 500000
 	)
 
-	dbconn := getdbconnection()
+	dbconn := GetDBConnection()
 	defer dbconn.Release()
 
 	// look for the upper case matches too: Ϲωκράτηϲ and not just ϲωκρατέω (!)
@@ -132,7 +132,7 @@ func GetAllFormsOf(lg string, xr string) map[string]str.DbMorphology {
 	// for ἐπιγιγνώϲκω...
 	// select * from greek_morphology where greek_morphology.xrefs='37925260';
 
-	dbconn := getdbconnection()
+	dbconn := GetDBConnection()
 	defer dbconn.Release()
 
 	// hipparchiaDB=# select observed_form, xrefs from latin_morphology where observed_form = 'crediti';

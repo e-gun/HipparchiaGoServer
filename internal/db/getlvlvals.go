@@ -240,7 +240,7 @@ func GetLocusEndpoints(wk *str.DbWork, locus string, sep string) ([2]int, bool) 
 		FAIL = "GetLocusEndpoints() failed to find the following inside of %s: '%s'"
 	)
 
-	dbconn := getdbconnection()
+	dbconn := GetDBConnection()
 	defer dbconn.Release()
 
 	// 'fr%20a' will come in, but you are looking for 'fr a'...

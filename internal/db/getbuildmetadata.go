@@ -18,7 +18,7 @@ func LoadBuildMetadata() string {
 	const (
 		SELECTFROM = `SELECT category, builderver, gitcommit, date, notes FROM buildmetadata ORDER BY category ASC`
 	)
-	dbconn := getdbconnection()
+	dbconn := GetDBConnection()
 	defer dbconn.Release()
 
 	type tmpstruct struct {

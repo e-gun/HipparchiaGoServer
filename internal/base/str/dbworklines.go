@@ -64,7 +64,7 @@ type DbWorkline struct {
 	Hyphenated  string
 	Annotations string
 	// beyond the db stuff; do not make this "public": pgx.RowToStructByPos will balk
-	embnotes map[string]string
+	embnotes *map[string]string
 }
 
 func (dbw *DbWorkline) FindLocus() []string {
@@ -213,18 +213,20 @@ func (dbw *DbWorkline) SameLevelAs(other DbWorkline) bool {
 	return false
 }
 
-func (dbw *DbWorkline) StrippedSlice() []string {
-	return strings.Split(dbw.Stripped, " ")
-}
+// StrippedSlice - commented out because unused
+//func (dbw *DbWorkline) StrippedSlice() []string {
+//	return strings.Split(dbw.Stripped, " ")
+//}
 
 func (dbw *DbWorkline) AccentedSlice() []string {
 	return strings.Split(dbw.Accented, " ")
 }
 
-func (dbw *DbWorkline) MarkedUpSlice() []string {
-	cln := NoHTML.ReplaceAllString(dbw.MarkedUp, "")
-	return strings.Split(cln, " ")
-}
+// MarkedUpSlice - commented out because unused
+//func (dbw *DbWorkline) MarkedUpSlice() []string {
+//	cln := NoHTML.ReplaceAllString(dbw.MarkedUp, "")
+//	return strings.Split(cln, " ")
+//}
 
 func (dbw *DbWorkline) Citation() string {
 	return strings.Join(dbw.FindLocus(), ".")

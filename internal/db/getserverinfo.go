@@ -24,7 +24,7 @@ func LoadServerInfo() string {
 		return nil
 	}
 
-	dbconn := getdbconnection()
+	dbconn := GetDBConnection()
 	defer dbconn.Release()
 
 	foundrows, err := dbconn.Query(context.Background(), SELECTFROM)

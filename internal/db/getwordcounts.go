@@ -30,7 +30,7 @@ func GetMultipleWordCounts(ww []string) map[string]str.DbUnparsedWordCounts {
 		ww[i] = strings.ReplaceAll(w, `'`, ``)
 	}
 
-	dbconn := getdbconnection()
+	dbconn := GetDBConnection()
 	defer dbconn.Release()
 
 	// [c2] query the database
@@ -98,7 +98,7 @@ func GetIndividualUnparsedWordCount(wd string) str.DbUnparsedWordCounts {
 		PSQQ = `SELECT %s FROM unparsed_wordcounts where entry_name = '%s'`
 	)
 
-	dbconn := getdbconnection()
+	dbconn := GetDBConnection()
 	defer dbconn.Release()
 
 	q1 := fmt.Sprintf(PSQQ, FLDS, wd)
@@ -231,7 +231,7 @@ func GetIndividualHeadwordCount(word string) str.DbHeadwordCounts {
 		INFO = "GetIndividualHeadwordCount() for '%s' returned %d finds"
 	)
 
-	dbconn := getdbconnection()
+	dbconn := GetDBConnection()
 	defer dbconn.Release()
 
 	q := fmt.Sprintf(QTP, word)
@@ -361,7 +361,7 @@ func MapHeadwordCounts(headwordset map[string]bool) map[string]int {
 		return make(map[string]int)
 	}
 
-	dbconn := getdbconnection()
+	dbconn := GetDBConnection()
 	defer dbconn.Release()
 
 	tt := "CREATE TEMPORARY TABLE ttw_%s AS SELECT words AS w FROM unnest(ARRAY[%s]) words"

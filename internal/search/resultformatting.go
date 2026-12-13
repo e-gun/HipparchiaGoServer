@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
+	"sync"
 	"text/template"
 	"time"
 
@@ -25,6 +26,12 @@ import (
 const (
 	MUREPLACE   = `<span class="match">$0</span>` // note $0 vs $1
 	HYPHREPLACE = `&nbsp;&nbsp;(&nbsp;match:&nbsp;<span class="match">%s</span>&nbsp;)`
+)
+
+var (
+	// bytes.Buffer variables used repeatedly; the fan-out searcher, each worker creates one per query
+	// reduce heap allocation in the hot format loops
+	bufPool = sync.Pool{New: func() any { return &bytes.Buffer{} }}
 )
 
 // FormatNoContextResults - build zero context search results table
@@ -69,7 +76,9 @@ func FormatNoContextResults(ss *str.SearchStruct) str.SearchOutputJSON {
 	trt, e := template.New("trt").Parse(TABLEROW)
 	Msg.EC(e)
 
-	var b bytes.Buffer
+	b := bufPool.Get().(*bytes.Buffer)
+	defer b.Reset()
+	defer bufPool.Put(b)
 
 	rr := ss.Results.Yield()
 	i := 0
@@ -120,7 +129,7 @@ func FormatNoContextResults(ss *str.SearchStruct) str.SearchOutputJSON {
 			TheLine:   mu,
 		}
 
-		err := trt.Execute(&b, tr)
+		err := trt.Execute(b, tr)
 		Msg.EC(err)
 		i++
 	}
@@ -295,6 +304,23 @@ func FormatWithContextResults(thesearch *str.SearchStruct) str.SearchOutputJSON 
 	// highlight the search term: this includes the hyphenated_line issue
 	searchterm := gethighlighter(thesearch)
 
+	// precompile regex instead of compiling inside the loop
+	var lemmatwopat *regexp.Regexp
+	var proximatepat *regexp.Regexp
+	var e error
+
+	if len(thesearch.LemmaTwo) > 0 {
+		re := LemmaIntoRegexSlice(thesearch.LemmaTwo)
+		lemmatwopat, e = regexp.Compile(strings.Join(re, "|"))
+		if e != nil {
+			lemmatwopat = regexp.MustCompile("FAILED_FIND_NOTHING")
+			Msg.WARN(fmt.Sprintf("SrchTermFinder() could not compile the following: %s", strings.Join(re, "|")))
+		}
+	}
+	if len(thesearch.Proximate) > 0 {
+		proximatepat = SrchTermFinder(thesearch.Proximate)
+	}
+
 	for _, p := range allpassages {
 		for i, r := range p.CookedCTX {
 			if r.IsHighlight && searchterm != nil {
@@ -303,18 +329,11 @@ func FormatWithContextResults(thesearch *str.SearchStruct) str.SearchOutputJSON 
 			}
 			if len(thesearch.LemmaTwo) > 0 {
 				// look for the proximate term
-				re := LemmaIntoRegexSlice(thesearch.LemmaTwo)
-				pat, e := regexp.Compile(strings.Join(re, "|"))
-				if e != nil {
-					pat = regexp.MustCompile("FAILED_FIND_NOTHING")
-					Msg.WARN(fmt.Sprintf("SrchTermFinder() could not compile the following: %s", strings.Join(re, "|")))
-				}
-				highlightsearchterm(pat, &p.CookedCTX[i])
+				highlightsearchterm(lemmatwopat, &p.CookedCTX[i])
 			}
 			if len(thesearch.Proximate) > 0 {
 				// look for the proximate term
-				pat := SrchTermFinder(thesearch.Proximate)
-				highlightsearchterm(pat, &p.CookedCTX[i])
+				highlightsearchterm(proximatepat, &p.CookedCTX[i])
 			}
 		}
 	}
@@ -322,7 +341,10 @@ func FormatWithContextResults(thesearch *str.SearchStruct) str.SearchOutputJSON 
 	tmpl, e := template.New("tr").Parse(FINDTEMPL)
 	Msg.EC(e)
 
-	var b bytes.Buffer
+	b := bufPool.Get().(*bytes.Buffer)
+	defer b.Reset()
+	defer bufPool.Put(b)
+
 	for _, p := range allpassages {
 		lines := make([]string, len(p.CookedCTX))
 		for j, l := range p.CookedCTX {
@@ -330,7 +352,7 @@ func FormatWithContextResults(thesearch *str.SearchStruct) str.SearchOutputJSON 
 			lines[j] = c
 		}
 		p.LocusBody = strings.Join(lines, "")
-		err := tmpl.Execute(&b, p)
+		err := tmpl.Execute(b, p)
 		Msg.EC(err)
 	}
 

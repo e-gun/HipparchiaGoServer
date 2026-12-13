@@ -16,10 +16,10 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// getdbconnection - Acquire() a connection from the main pgxpool; currently called only within the db package
-func getdbconnection() *pgxpool.Conn {
+// GetDBConnection - Acquire() a connection from the main pgxpool
+func GetDBConnection() *pgxpool.Conn {
 	const (
-		FAIL1   = "db.getdbconnection() could not Acquire() from the DBConnectionPool."
+		FAIL1   = "db.GetDBConnection() could not Acquire() from the DBConnectionPool."
 		FAIL3   = `The database is empty. Deleting any configuration files so you can reset the server.`
 		FAIL4   = `Failed to delete %s`
 		ERRRUN  = `dial error`

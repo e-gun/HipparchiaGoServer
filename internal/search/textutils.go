@@ -189,30 +189,39 @@ func FindPhrasesAcrossLines(ss *str.SearchStruct) {
 			// combinator dodges double-register of hits
 			nl := ColumnPicker(ss.SrchColumn, nxt)
 			comb := getcombinations(re)
-			for _, c := range comb {
-				fp2, e1 := regexp.Compile(c[0])
-				if e1 != nil {
+
+			precompiledFP := make([]*regexp.Regexp, len(comb))
+			precompiledSP := make([]*regexp.Regexp, len(comb))
+			for j, c := range comb {
+				precompiledFP[j], e = regexp.Compile(c[0])
+				if e != nil {
 					recordfailure()
 					return
 				}
-				sp, e2 := regexp.Compile(c[1])
-				if e2 != nil {
+				precompiledSP[j], e = regexp.Compile(c[1])
+				if e != nil {
 					recordfailure()
 					return
 				}
-				f = fp2.MatchString(li)
-				s := sp.MatchString(nl)
+			}
+
+			for j := range comb {
+				f = precompiledFP[j].MatchString(li)
+				s := precompiledSP[j].MatchString(nl)
 				if f && s && r.WkUID == nxt.WkUID {
 					// yes! actually record a valid hit...
 					valid[r.BuildHyperlink()] = r
 				}
 			}
 		}
+
 		i++
+
 		if len(valid) >= ss.CurrentLimit {
 			close(ss.Results.Halt)
 			break
 		}
+
 	}
 
 	slc := make([]str.DbWorkline, len(valid))

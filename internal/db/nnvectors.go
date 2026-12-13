@@ -27,7 +27,7 @@ func VectorDBCheckNN(fp string) bool {
 		DNE = "does not exist"
 	)
 
-	dbconn := getdbconnection()
+	dbconn := GetDBConnection()
 	defer dbconn.Release()
 
 	q := fmt.Sprintf(Q, vv.VECTORTABLENAMENN, fp)
@@ -74,7 +74,7 @@ func VectorDBAddNN(fp string, embs embedding.Embeddings) {
 		return
 	}
 
-	dbconn := getdbconnection()
+	dbconn := GetDBConnection()
 	defer dbconn.Release()
 
 	// json vs jsi: jsoniter.ConfigFastest, this will marshal the float with 6 digits precision (lossy)
@@ -117,7 +117,7 @@ func VectorDBFetchNN(fp string) embedding.Embeddings {
 		// MSG1 = "VectorDBFetchNN(): "
 	)
 
-	dbconn := getdbconnection()
+	dbconn := GetDBConnection()
 	defer dbconn.Release()
 
 	q := fmt.Sprintf(Q, vv.VECTORTABLENAMENN, fp)
@@ -164,7 +164,7 @@ func VectorDBReset() {
 		E    = `DROP TABLE %s`
 	)
 
-	dbconn := getdbconnection()
+	dbconn := GetDBConnection()
 	defer dbconn.Release()
 
 	ex := fmt.Sprintf(E, vv.VECTORTABLENAMENN)
@@ -185,7 +185,7 @@ func VectorDBSizeNN(priority int) {
 		MSG4 = "Disk space used by stored vectors is currently %dMB"
 	)
 
-	dbconn := getdbconnection()
+	dbconn := GetDBConnection()
 	defer dbconn.Release()
 
 	var size int64
@@ -203,7 +203,7 @@ func VectorDBCountNN(priority int) {
 		DNE  = "does not exist"
 	)
 
-	dbconn := getdbconnection()
+	dbconn := GetDBConnection()
 	defer dbconn.Release()
 
 	var size int64
@@ -232,7 +232,7 @@ func vectordbinitnn() {
 		EXISTS = "already exists"
 	)
 
-	dbconn := getdbconnection()
+	dbconn := GetDBConnection()
 	defer dbconn.Release()
 
 	ex := fmt.Sprintf(CREATE, vv.VECTORTABLENAMENN)

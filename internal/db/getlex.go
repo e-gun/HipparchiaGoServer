@@ -25,7 +25,7 @@ func DictEntryGrabber(seeking string, dict string, col string, syntax string) []
 		PSQQ = `SELECT %s FROM %s_dictionary WHERE %s %s '%s' ORDER BY idval ASC LIMIT %d`
 	)
 
-	dbconn := getdbconnection()
+	dbconn := GetDBConnection()
 	defer dbconn.Release()
 
 	q := fmt.Sprintf(PSQQ, FLDS, dict, col, syntax, seeking, vv.MAXDICTLOOKUP)
@@ -107,7 +107,7 @@ func ArrayToGetScansion(wordlist []string) map[string]string {
 
 	wordlist = append(wordlist, uppers...)
 
-	dbconn := getdbconnection()
+	dbconn := GetDBConnection()
 	defer dbconn.Release()
 
 	foundmetrics := make(map[string]string)
@@ -147,7 +147,7 @@ func ArrayToGetHeadwordCounts(wordlist []string) map[string]int {
 				(SELECT 1 FROM ttw_%s temptable WHERE temptable.w = headword_wordcounts.entry_name)`
 	)
 
-	dbconn := getdbconnection()
+	dbconn := GetDBConnection()
 	defer dbconn.Release()
 
 	countmap := make(map[string]int)
@@ -199,7 +199,7 @@ func MorphPossibIntoLexPossib(d string, mpp []str.MorphPossib) []str.DbLexicon {
 		}
 	}
 
-	dbconn := getdbconnection()
+	dbconn := GetDBConnection()
 	defer dbconn.Release()
 
 	// the next is primed to produce problems: see καρποῦ which will turn καρπόϲ1 and καρπόϲ2 into just καρπόϲ; need xref_value?
@@ -292,7 +292,7 @@ func FindProximateEntry(w str.DbLexicon, nxt string) str.DbLexicon {
 		NOTH           = `FindProximateEntry() found no entry %s '%f'`
 	)
 
-	dbconn := getdbconnection()
+	dbconn := GetDBConnection()
 	defer dbconn.Release()
 
 	oper := ">"
@@ -325,7 +325,7 @@ func BulkEntryTranslations(ww []string) map[string]string {
 		(SELECT 1 FROM ttw_%s temptable WHERE temptable.entries = %s_dictionary.entry_name)`
 	)
 
-	dbconn := getdbconnection()
+	dbconn := GetDBConnection()
 	defer dbconn.Release()
 
 	dfnmap := make(map[string]string)

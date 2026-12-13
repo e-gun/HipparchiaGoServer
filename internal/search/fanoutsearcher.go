@@ -116,41 +116,40 @@ func prqsearcher(ctx context.Context, querychannel <-chan str.PrerolledQuery) (<
 
 	// consumeA offers the only call to db.getdbconnection() outside of `db`; if you use db.GetWorklineBundle() instead
 	// you do not need a dbconn; this tidies up several functions, but you also will be getting/returning thousands of
-	// connections in a full corpus; it is not clear that there is any real penalty for doing this (esp. in a
-	// single-user environment
+	// connections in a full corpus with consumeB
 
-	//consumeA := func() {
-	//	defer close(foundlineschannel)
-	//	dbconn := db.getdbconnection()
-	//	defer dbconn.Release()
-	//
-	//	for q := range querychannel {
-	//		select {
-	//		case <-ctx.Done():
-	//			return
-	//		default:
-	//			// execute a search and send the finds over the channel
-	//			b := db.AcquireWorkLineBundle(q, dbconn)
-	//			foundlineschannel <- b
-	//		}
-	//	}
-	//}
-
-	consumeB := func() {
+	consumeA := func() {
 		defer close(foundlineschannel)
+		dbconn := db.GetDBConnection()
+		defer dbconn.Release()
+
 		for q := range querychannel {
 			select {
 			case <-ctx.Done():
 				return
 			default:
 				// execute a search and send the finds over the channel
-				b := db.GetWorklineBundle(q)
+				b := db.AcquireWorkLineBundle(q, dbconn)
 				foundlineschannel <- b
 			}
 		}
 	}
 
-	go consumeB()
+	//consumeB := func() {
+	//	defer close(foundlineschannel)
+	//	for q := range querychannel {
+	//		select {
+	//		case <-ctx.Done():
+	//			return
+	//		default:
+	//			// execute a search and send the finds over the channel
+	//			b := db.GetWorklineBundle(q)
+	//			foundlineschannel <- b
+	//		}
+	//	}
+	//}
+
+	go consumeA()
 
 	return foundlineschannel, nil
 }
