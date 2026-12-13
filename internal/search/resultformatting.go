@@ -266,7 +266,11 @@ func FormatWithContextResults(thesearch *str.SearchStruct) str.SearchOutputJSON 
 			c := ResultPassageLine{}
 			c.Locus = strings.Join(psg.RawCTX[j].FindLocus(), ".")
 
-			if psg.RawCTX[j].BuildHyperlink() == psg.FindURL {
+			// psg.FindURL looks like "index/lat0119/011/10283--1"
+			// psg.RawCTX[j].BuildHyperlink() looks like "index/lat0119/011/10283"
+			// so you want to check r.BuildHyperlink()
+
+			if psg.RawCTX[j].BuildHyperlink() == r.BuildHyperlink() {
 				c.IsHighlight = true
 			} else {
 				c.IsHighlight = false
