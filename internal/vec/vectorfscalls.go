@@ -68,14 +68,15 @@ var (
 	// DefaultGloveVectors - wego's default: {0.75 10000 inc 10 false 20 0.025 15 100000 -1 5 sgd 0.001 false false 5 100}
 	DefaultGloveVectors = glove.Options{
 		// see also: https://nlp.stanford.edu/projects/glove/
-		Alpha:              0.55,
+		// and : https://deepwiki.com/stanfordnlp/GloVe/4.2-training-custom-vectors
+		Alpha:              0.10,
 		BatchSize:          1024,
 		CountType:          "inc", // "inc", "prox" available; but we panic on "prox"
-		Dim:                75,
+		Dim:                100,
 		DocInMemory:        true,
 		Goroutines:         20,
 		Initlr:             0.025,
-		Iter:               25,
+		Iter:               20,
 		LogBatch:           100000,
 		MaxCount:           -1,
 		MinCount:           10,
@@ -84,7 +85,7 @@ var (
 		ToLower:            false,
 		Verbose:            false,
 		Window:             8,
-		Xmax:               90,
+		Xmax:               20,
 	}
 
 	DefaultLDAVectors = ldaconfig{
