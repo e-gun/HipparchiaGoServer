@@ -7,7 +7,7 @@ require (
 	github.com/e-gun/nlp v0.0.2
 	github.com/e-gun/policeresponses v0.2.0
 	github.com/e-gun/tsnemp v0.1.7
-	github.com/e-gun/wego v0.2.3
+	github.com/e-gun/wego v0.3.0
 	github.com/go-echarts/go-echarts/v2 v2.7.3
 	github.com/google/uuid v1.6.0
 	github.com/gorilla/websocket v1.5.3
@@ -16,7 +16,7 @@ require (
 	github.com/olekukonko/tablewriter v1.1.5
 	github.com/pkg/profile v1.7.0
 	github.com/rs/zerolog v1.35.1
-	golang.org/x/exp v0.0.0-20261211212107-2c960c75c82f
+	golang.org/x/exp v0.0.0-20261216152054-b7a3c825e62f
 	golang.org/x/text v0.45.0
 	gonum.org/v1/gonum v0.17.0
 )

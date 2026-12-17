@@ -28,7 +28,7 @@ var (
 		BatchSize:          1024,
 		Dim:                125,
 		DocInMemory:        true,
-		Goroutines:         20,
+		Goroutines:         20, // this should be safe because later: "cfg.Goroutines = lnch.Config.WorkerCount"
 		Initlr:             0.025,
 		Iter:               15,
 		LogBatch:           100000,
@@ -49,7 +49,7 @@ var (
 		BatchSize:          1024,
 		Dim:                125,
 		DocInMemory:        true,
-		Goroutines:         20,
+		Goroutines:         20, // this should be safe because later: "cfg.Goroutines = lnch.Config.WorkerCount"
 		Initlr:             0.025,
 		Iter:               15,
 		LogBatch:           100000,
@@ -69,14 +69,14 @@ var (
 	DefaultGloveVectors = glove.Options{
 		// see also: https://nlp.stanford.edu/projects/glove/
 		// and : https://deepwiki.com/stanfordnlp/GloVe/4.2-training-custom-vectors
-		Alpha:              0.10,
+		Alpha:              0.05,
 		BatchSize:          1024,
 		CountType:          "inc", // "inc", "prox" available; but we panic on "prox"
 		Dim:                100,
 		DocInMemory:        true,
-		Goroutines:         20,
+		Goroutines:         20, // this should be safe because later: "cfg.Goroutines = lnch.Config.WorkerCount"
 		Initlr:             0.025,
-		Iter:               20,
+		Iter:               15,
 		LogBatch:           100000,
 		MaxCount:           -1,
 		MinCount:           10,
