@@ -18,4 +18,12 @@ const (
 	TIMEOUTWR           = 120 * time.Second // this is *very* generous, but some searches are slow/long
 	USEGZIP             = false
 	WSPOLLINGPAUSE      = 10000000 * 10 // 10000000 * 10 = every .1s
+
+	// WebSocket ping/pong and deadlines: keep dead connections from hanging goroutines
+	WSPINGINTERVAL    = 30 * time.Second // how often we send a ping
+	WSPONGWAIT        = 5 * time.Second  // max time to wait for a pong (read deadline)
+	WSREADDEADLINE    = 60 * time.Second // initial read deadline; also set by the pong handler
+	WSWRITEDEADLINE   = 10 * time.Second // max time for a single WriteMessage in the pool listener
+	WSCONNREADBUFFER  = 4096             // bytes for the read buffer (text progress messages are small)
+	WSCONNWRITEBUFFER = 4096             // bytes for the write buffer
 )

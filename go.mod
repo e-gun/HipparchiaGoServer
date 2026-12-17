@@ -4,7 +4,7 @@ go 1.26.1
 
 require (
 	github.com/e-gun/lastnlines v0.1.0
-	github.com/e-gun/nlp v0.0.2
+	github.com/e-gun/nlp v0.0.3-0.20261217220621-5691bf1cbe21
 	github.com/e-gun/policeresponses v0.2.0
 	github.com/e-gun/tsnemp v0.1.7
 	github.com/e-gun/wego v0.3.0

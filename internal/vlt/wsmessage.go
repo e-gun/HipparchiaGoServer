@@ -32,6 +32,7 @@ type WSClient struct {
 	ID   string
 	Conn *websocket.Conn
 	Pool *wspool
+	Done chan struct{}
 }
 
 type polldata struct {
@@ -70,6 +71,7 @@ func (c *WSClient) ReceiveID() {
 	quit := time.Now().Add(time.Second * 1)
 
 	for {
+		c.Conn.SetReadDeadline(quit)
 		_, m, err := c.Conn.ReadMessage()
 		if err != nil {
 			Msg.FYI(FAIL1)
@@ -172,11 +174,13 @@ func (pool *wspool) WSPoolStartListening() {
 	writemsg := func(jso *wsjsout) {
 		for cl := range pool.ClientMap {
 			if cl.ID == jso.ID {
+				cl.Conn.SetWriteDeadline(time.Now().Add(vv.WSWRITEDEADLINE))
 				js, y := json.Marshal(jso)
 				Msg.EC(y)
 				e := cl.Conn.WriteMessage(websocket.TextMessage, js)
 				if e != nil {
 					Msg.WARN(fmt.Sprintf(MSG2, jso.ID))
+					cl.Conn.Close()
 					delete(pool.ClientMap, cl)
 				}
 			}
@@ -280,4 +284,25 @@ func formatpoll(pd polldata) string {
 	}
 
 	return htm
+}
+
+// WSPinger - send periodic pings to the client so the pong handler resets the read deadline;
+// exit when c.Done is closed or the connection can no longer accept a write. [quen3.6]
+func WSPinger(c *WSClient) {
+	ticker := time.NewTicker(vv.WSPINGINTERVAL)
+	defer ticker.Stop()
+
+	for {
+		select {
+		case <-c.Done:
+			return
+		case <-ticker.C:
+			c.Conn.SetWriteDeadline(time.Now().Add(vv.WSWRITEDEADLINE))
+			if err := c.Conn.WriteMessage(websocket.PingMessage, nil); err != nil {
+				// write to a dead connection; closing so the client is removed from the pool
+				c.Conn.Close()
+				return
+			}
+		}
+	}
 }
