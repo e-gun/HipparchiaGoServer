@@ -6,13 +6,17 @@
 package web
 
 import (
+	"context"
 	"crypto/tls"
 	"errors"
 	"fmt"
 	"log"
 	"net/http"
 	"os"
+	"os/signal"
 	"strings"
+	"syscall"
+	"time"
 
 	"github.com/e-gun/HipparchiaGoServer/internal/debug"
 	"github.com/e-gun/HipparchiaGoServer/internal/lnch"
@@ -23,10 +27,16 @@ import (
 )
 
 var (
-	Msg = lnch.NewMessageMakerWithDefaults()
+	Msg           = lnch.NewMessageMakerWithDefaults()
+	thehttpserver *http.Server              // the currently running HTTP/HTTPS server; nil before first start
+	sigchan       = make(chan os.Signal, 1) // signal channel shared across the package
 )
 
-// StartEchoServer - start serving; this blocks and does not return while the program remains alive
+func init() {
+	signal.Notify(sigchan, syscall.SIGINT, syscall.SIGTERM)
+}
+
+// StartEchoServer - start serving; blocks until SIGINT/SIGTERM triggers graceful shutdown
 func StartEchoServer() {
 	e := echo.New()
 	configureecho(e)
@@ -82,6 +92,34 @@ func StartEchoServer() {
 		starttlsserver(e)
 	} else {
 		starthttpserver(e)
+	}
+
+	<-sigchan // block until SIGINT/SIGTERM received
+
+	gracefulexitecho()
+}
+
+// gracefulexitecho - drain in-flight requests and shut down the HTTP/HTTPS server; close db pool if available
+func gracefulexitecho() {
+	const (
+		STOPPING = "C4shutdown signal received; draining connections...C0"
+		FAILED   = "gracefulexitecho(): server shutdown failed: %v"
+		STOPPED  = "C3echo server stoppedC0"
+	)
+
+	if thehttpserver == nil {
+		return
+	}
+
+	Msg.Emit(Msg.ColStyle(STOPPING), -1)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	if err := thehttpserver.Shutdown(ctx); err != nil {
+		Msg.WARN(fmt.Sprintf(FAILED, err))
+	} else {
+		Msg.Emit(Msg.ColStyle(STOPPED), -1)
 	}
 }
 
@@ -153,7 +191,7 @@ func starthttpserver(e *echo.Echo) {
 
 	serverlaunchmessage(saddr, false)
 
-	s := http.Server{
+	thehttpserver = &http.Server{
 		Addr:    saddr,
 		Handler: e,
 	}
@@ -161,13 +199,15 @@ func starthttpserver(e *echo.Echo) {
 	// assume that anyone who is using authentication is serving via the internet and so set timeouts
 	// some searches can be very long so localhost should be given every opportunity to run
 	if lnch.Config.Authenticate {
-		s.ReadTimeout = vv.TIMEOUTRD
-		s.WriteTimeout = vv.TIMEOUTWR
+		thehttpserver.ReadTimeout = vv.TIMEOUTRD
+		thehttpserver.WriteTimeout = vv.TIMEOUTWR
 	}
 
-	if err := s.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-		failuretolaunch(saddr, err)
-	}
+	go func() {
+		if err := thehttpserver.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			failuretolaunch(saddr, err)
+		}
+	}()
 }
 
 func starttlsserver(e *echo.Echo) {
@@ -175,7 +215,7 @@ func starttlsserver(e *echo.Echo) {
 
 	serverlaunchmessage(saddr, true)
 
-	s := http.Server{
+	thehttpserver = &http.Server{
 		Addr:      saddr,
 		Handler:   e, // set Echo as handler
 		TLSConfig: &tls.Config{
@@ -184,13 +224,15 @@ func starttlsserver(e *echo.Echo) {
 	}
 
 	if lnch.Config.Authenticate {
-		s.ReadTimeout = vv.TIMEOUTRD
-		s.WriteTimeout = vv.TIMEOUTWR
+		thehttpserver.ReadTimeout = vv.TIMEOUTRD
+		thehttpserver.WriteTimeout = vv.TIMEOUTWR
 	}
 
-	if err := s.ListenAndServeTLS(lnch.Config.SSLCertDir+vv.SSLCPEM, lnch.Config.SSLCertDir+vv.SSLPPEM); errors.Is(err, http.ErrServerClosed) {
-		failuretolaunch(saddr, err)
-	}
+	go func() {
+		if err := thehttpserver.ListenAndServeTLS(lnch.Config.SSLCertDir+vv.SSLCPEM, lnch.Config.SSLCertDir+vv.SSLPPEM); errors.Is(err, http.ErrServerClosed) {
+			failuretolaunch(saddr, err)
+		}
+	}()
 }
 
 func serverlaunchmessage(saddr string, isssl bool) {

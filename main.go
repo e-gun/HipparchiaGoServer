@@ -37,14 +37,15 @@ var PGOInfo string
 
 func main() {
 	const (
-		MSG1 = "%d works built: map[string]DbWork"
-		MSG2 = "%d authors built: map[string]DbAuthor"
-		MSG3 = "corpus maps built"
-		MSG4 = "unnested lemma map built (%d items)"
-		MSG5 = "nested lemma map built"
-		MSG6 = "load word weights"
-		SUMM = "C3initialization took %.3fsC0"
-		QUIT = "C4to stop the server pressC0 C1Control-CC0 C4or close this windowC0"
+		MSG1     = "%d works built: map[string]DbWork"
+		MSG2     = "%d authors built: map[string]DbAuthor"
+		MSG3     = "corpus maps built"
+		MSG4     = "unnested lemma map built (%d items)"
+		MSG5     = "nested lemma map built"
+		MSG6     = "load word weights"
+		SUMM     = "C3initialization took %.3fsC0"
+		QUIT     = "C4to stop the server pressC0 C1Control-CC0 C4or close this windowC0"
+		DBCLOSED = "C3database pool closedC0"
 	)
 
 	// inject some key variables
@@ -232,9 +233,11 @@ func main() {
 	}
 
 	//
-	// [7] done: start the server (with a fnc call that will never return)
+	// [7] done: start the server, then wait for shutdown signal
 	//
 
-	// fmt.Println(db.LoadBuildMetadata())
-	web.StartEchoServer()
+	web.StartEchoServer() // blocks until SIGINT/SIGTERM; drains connections on return
+
+	db.SQLPool.Close() // close all pooled DB connections
+	msg.Emit(msg.ColStyle(DBCLOSED), -1)
 }
