@@ -161,7 +161,8 @@ func (c *WSClient) WSMessageLoop() {
 		c.Pool.JSO <- jso
 		time.Sleep(vv.WSPOLLINGPAUSE)
 	}
-	WebsocketPool.Remove <- c
+	// Client removal is handled by the calling route (rt-websocket.go).
+	// Keeping it here would cause a double-Remove on every normal completion.
 }
 
 // WSPoolStartListening - the wspool will listen for activity on its various channels (only called once at app vv)
