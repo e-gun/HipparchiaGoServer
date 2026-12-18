@@ -119,6 +119,7 @@ func WriteUUIDCookie(c *echo.Context) string {
 func makesessionvault() sessionvault {
 	return sessionvault{
 		SessionMap: make(map[string]str.ServerSession),
+		created:    make(map[string]time.Time),
 		mutex:      sync.RWMutex{},
 	}
 }
@@ -126,19 +127,41 @@ func makesessionvault() sessionvault {
 // sessionvault - there should be only one of these; and it contains all the sessions
 type sessionvault struct {
 	SessionMap map[string]str.ServerSession
+	created    map[string]time.Time // insertion time for eviction
 	mutex      sync.RWMutex
 }
 
 func (sv *sessionvault) InsertSess(s str.ServerSession) {
 	sv.mutex.Lock()
 	defer sv.mutex.Unlock()
+
+	// Evict the oldest session when at capacity so the map never exceeds maxSessions.
+	if len(sv.SessionMap) >= vv.MAXSESSIONCOUNT {
+		if _, exists := sv.SessionMap[s.ID]; !exists {
+			oldestID := ""
+			var oldestTime time.Time
+			for id, t := range sv.created {
+				if oldestID == "" || t.Before(oldestTime) {
+					oldestID = id
+					oldestTime = t
+				}
+			}
+			if oldestID != "" {
+				delete(sv.SessionMap, oldestID)
+				delete(sv.created, oldestID)
+			}
+		}
+	}
+
 	sv.SessionMap[s.ID] = s
+	sv.created[s.ID] = time.Now()
 }
 
 func (sv *sessionvault) Delete(id string) {
 	sv.mutex.Lock()
 	defer sv.mutex.Unlock()
 	delete(sv.SessionMap, id)
+	delete(sv.created, id)
 }
 
 func (sv *sessionvault) IsInVault(id string) bool {
