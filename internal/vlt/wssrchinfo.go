@@ -92,7 +92,8 @@ func buildwsinfohubif() *WSInfoHubInterface {
 func WSSearchInfoHub() {
 	const (
 		CANC    = "WSSearchInfoHub() reports that '%s' was cancelled"
-		FINWAIT = 10
+		FINWAIT = 10               // seconds before a Finished entry is eligible for deletion
+		FINSWP  = 60 * time.Second // how often we sweep stale Finished entries
 	)
 
 	var (
@@ -145,6 +146,16 @@ func WSSearchInfoHub() {
 		}
 	}
 
+	// sweepFinished removes entries from Finished that are older than FINWAIT seconds.
+	sweepfinished := func() {
+		now := time.Now()
+		for f, ft := range Finished {
+			if now.After(ft.Add(time.Second * FINWAIT)) {
+				delete(Finished, f)
+			}
+		}
+	}
+
 	//UNCOMMENT FOR DEBUGGING BUILDS
 	//allinfo := func() {
 	//	for {
@@ -159,8 +170,13 @@ func WSSearchInfoHub() {
 	//go allinfo()
 
 	// the main loop; it will never exit
+	finticker := time.NewTicker(FINSWP)
+	defer finticker.Stop()
+
 	for {
 		select {
+		case <-finticker.C:
+			sweepfinished()
 		case rq := <-WSInfo.RequestInfo:
 			reporter(rq)
 		case tw := <-WSInfo.UpdateTW:
@@ -194,15 +210,8 @@ func WSSearchInfoHub() {
 		case reset := <-WSInfo.Reset:
 			cancelall(reset)
 		case del := <-WSInfo.Del:
-			// stupid storeunlessfinished() requires a cleanup loop too unless it is ok for Finished to grow infinitely
 			Finished[del] = time.Now()
-			for f := range Finished {
-				ft := Finished[f]
-				later := ft.Add(time.Second * FINWAIT)
-				if time.Now().After(later) {
-					delete(Finished, f)
-				}
-			}
+			sweepfinished()
 			delete(Allinfo, del)
 		}
 	}

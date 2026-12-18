@@ -8,5 +8,5 @@ package vv
 const (
 	PROJNAME  = "HipparchiaGoServer"
 	SHORTNAME = "HGS"
-	VERSION   = "2.1.4"
+	VERSION   = "2.2.0"
 )

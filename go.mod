@@ -16,7 +16,7 @@ require (
 	github.com/olekukonko/tablewriter v1.1.5
 	github.com/pkg/profile v1.7.0
 	github.com/rs/zerolog v1.35.1
-	golang.org/x/exp v0.0.0-20261216152054-b7a3c825e62f
+	golang.org/x/exp v0.0.0-20261217223541-e6460879a3b2
 	golang.org/x/text v0.45.0
 	gonum.org/v1/gonum v0.17.0
 )
