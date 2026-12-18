@@ -165,19 +165,19 @@ func (sv *sessionvault) Delete(id string) {
 }
 
 func (sv *sessionvault) IsInVault(id string) bool {
-	sv.mutex.Lock()
-	defer sv.mutex.Unlock()
+	sv.mutex.RLock()
+	defer sv.mutex.RUnlock()
 	_, b := sv.SessionMap[id]
-	// fmt.Println(StringMapKeysIntoSlice(sv.SessionMap))
 	return b
 }
 
 func (sv *sessionvault) GetSess(id string) str.ServerSession {
-	sv.mutex.Lock()
-	defer sv.mutex.Unlock()
-	s, e := sv.SessionMap[id]
-	if e != true {
-		s = MakeDefaultSession(id)
+	sv.mutex.RLock()
+	s, ok := sv.SessionMap[id]
+	sv.mutex.RUnlock()
+
+	if !ok {
+		s = MakeDefaultSession(id) // registers auth outside the vault lock to avoid deadlock contention
 	}
 	return s
 }
