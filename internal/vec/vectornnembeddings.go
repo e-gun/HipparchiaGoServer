@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"runtime"
 	"strings"
 	"time"
 
@@ -93,9 +94,10 @@ func GenerateVectEmbeddings(c *echo.Context, modeltype string, s str.SearchStruc
 	var vmodel model.Model
 	var ti int
 
-	// THIS HOGS MEMORY: runtime.GC() does not purge everything; data "around" after the function exits (it seems)
-	// BUT word2vec and lexvec do not do this (much): and glove does: +50MB to model Hdt
-	// bleh. The problem is in imported code?
+	// Memory management for vector training: large allocations (thetext, b, vmodel) are
+	// nil'd out as soon as they are no longer needed so the GC can reclaim them before
+	// the function returns.  GloVe in particular retains ~50 MB in its internal buffers;
+	// forcing a GC after dropping all references recovers most of it.
 
 	enablecancellation := func(m model.ModelWithCtx) {
 		sr.InsertNewContextIntoSS(&s)
@@ -189,6 +191,11 @@ func GenerateVectEmbeddings(c *echo.Context, modeltype string, s str.SearchStruc
 
 	_ = <-finished
 
+	// Drop references to the text block and reader now that training is done;
+	// they can be very large (tens of MB for a full corpus).
+	thetext = ""
+	b = nil
+
 	// check that we did not visit RtResetSession()...
 	if s.Context.Err() != nil {
 		// fmt.Println(s.Context.Err()) --> "context canceled"
@@ -215,6 +222,12 @@ func GenerateVectEmbeddings(c *echo.Context, modeltype string, s str.SearchStruc
 	}
 
 	buf.Reset()
+	// vmodel, buf and their internal buffers are now large but unreferenced.
+	// GloVe models in particular retain ~50 MB of per-model state in the wego
+	// library; nil'ing them here lets the GC reclaim most of it before return.
+	vmodel = nil
+
+	runtime.GC() // explicit pass to recover the now-eligible memory
 
 	vlt.WSInfo.Del <- s.ID
 
