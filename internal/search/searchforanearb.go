@@ -307,7 +307,9 @@ func WithinXWordsSearch(first str.SearchStruct) str.SearchStruct {
 	// Sought all 50 forms of »πόλιϲ« within 5 words of all 16 forms of »τοξότηϲ«
 	// Searched 7,461 works and found 14 passages (20.19s)
 
-	ctx, cancel := context.WithCancel(context.Background())
+	// Derive from the search struct's context so that external cancellation
+	// (via vlt.WSInfo.CancelFnc / RtResetSession) propagates through this pipeline.
+	ctx, cancel := context.WithCancel(second.Context)
 	defer cancel()
 
 	emit, err := xwordsfeeder(ctx, &kvp, &second)
