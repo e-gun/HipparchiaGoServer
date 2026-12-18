@@ -86,6 +86,8 @@ type MessageMaker struct {
 	Win    bool
 	ToFile bool
 	mtx    sync.RWMutex
+
+	logFile *os.File // persistent file handle for EmitToFile; opened lazily, closed via Close()
 }
 
 func (m *MessageMaker) MAND(s string) {
@@ -191,25 +193,36 @@ func (m *MessageMaker) BWMessage(message string, threshold int) string {
 	return fmt.Sprintf("[%s] [%s] [%d] %s\n", tn, m.SNm, threshold, message)
 }
 
-// EmitToFile - send the message to a file
+// EmitToFile - send the message to a file; opens lazily on first call and keeps the fd open
 func (m *MessageMaker) EmitToFile(message string) {
-	uh, _ := os.UserHomeDir()
-	f, err := os.OpenFile(uh+"/"+LOGFILE, os.O_APPEND|os.O_WRONLY|os.O_CREATE, 0600)
-	if err != nil {
-		panic(err)
-	}
+	m.mtx.Lock()
+	defer m.mtx.Unlock()
 
-	defer func(f *os.File) {
-		cerr := f.Close()
-		if cerr != nil {
-			fmt.Println("MessageMaker failed to close its file")
+	if m.logFile == nil {
+		uh, _ := os.UserHomeDir()
+		f, err := os.OpenFile(uh+"/"+LOGFILE, os.O_APPEND|os.O_WRONLY|os.O_CREATE, 0600)
+		if err != nil {
+			panic(err)
 		}
-	}(f)
+		m.logFile = f
+	}
 
-	if _, err = f.WriteString(message); err != nil {
+	if _, err := m.logFile.WriteString(message); err != nil {
 		panic(err)
 	}
-	return
+}
+
+// Close - close the log file handle if it was opened. Safe to call when ToFile is false.
+func (m *MessageMaker) Close() error {
+	m.mtx.Lock()
+	defer m.mtx.Unlock()
+
+	if m.logFile != nil {
+		err := m.logFile.Close()
+		m.logFile = nil
+		return err
+	}
+	return nil
 }
 
 // Color - color text with ANSI codes by swapping out pseudo-tags

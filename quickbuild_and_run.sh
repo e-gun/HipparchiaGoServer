@@ -14,6 +14,6 @@ fi
 
 LDF="-s -w -X main.GitCommit=${GC} -X main.BuildDate=${DT} -X main.VersSuppl=${VS} -X main.PGOInfo=${PG}"
 
-GOEXPERIMENT=greenteagc,jsonv2 ${GO} build -pgo=${PGF} -ldflags "${LDF}"
-
+# no longer needed: GOEXPERIMENT=greenteagc,jsonv2
+${GO} build -pgo=${PGF} -ldflags "${LDF}"
 ./HipparchiaGoServer  -gl 3 -el 1 -sp 8001 -cm Triadic -ft Fira -rv

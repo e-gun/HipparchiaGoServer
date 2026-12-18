@@ -20,8 +20,6 @@ import (
 
 // MakeDefaultSession - fill in the blanks when setting up a new session
 func MakeDefaultSession(id string) str.ServerSession {
-	// note that SessionMap clears every time the server restarts
-
 	var s str.ServerSession
 	s.ID = id
 	s.ActiveCorp = lnch.Config.DefCorp
@@ -136,19 +134,21 @@ func (sv *sessionvault) InsertSess(s str.ServerSession) {
 	defer sv.mutex.Unlock()
 
 	// Evict the oldest session when at capacity so the map never exceeds maxSessions.
+	// But it is hard to imagine ever going over vv.MAXSESSIONCOUNT unless someone was being malicious
+	// given that 16 sessions would be "a lot" for most deployments
 	if len(sv.SessionMap) >= vv.MAXSESSIONCOUNT {
 		if _, exists := sv.SessionMap[s.ID]; !exists {
-			oldestID := ""
-			var oldestTime time.Time
+			oldestid := ""
+			var oldesttime time.Time
 			for id, t := range sv.created {
-				if oldestID == "" || t.Before(oldestTime) {
-					oldestID = id
-					oldestTime = t
+				if oldestid == "" || t.Before(oldesttime) {
+					oldestid = id
+					oldesttime = t
 				}
 			}
-			if oldestID != "" {
-				delete(sv.SessionMap, oldestID)
-				delete(sv.created, oldestID)
+			if oldestid != "" {
+				delete(sv.SessionMap, oldestid)
+				delete(sv.created, oldestid)
 			}
 		}
 	}

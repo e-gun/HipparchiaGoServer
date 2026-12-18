@@ -102,7 +102,7 @@ func StartEchoServer() {
 // gracefulexitecho - drain in-flight requests and shut down the HTTP/HTTPS server; close db pool if available
 func gracefulexitecho() {
 	const (
-		STOPPING = "C4shutdown signal received; draining connections...C0"
+		STOPPING = "C4shutdown signal receivedC0"
 		FAILED   = "gracefulexitecho(): server shutdown failed: %v"
 		STOPPED  = "C3echo server stoppedC0"
 	)
@@ -197,7 +197,7 @@ func starthttpserver(e *echo.Echo) {
 	}
 
 	// assume that anyone who is using authentication is serving via the internet and so set timeouts
-	// some searches can be very long so localhost should be given every opportunity to run
+	// some searches can be very long, and localhost serving should be given every opportunity to run with no timeout cap
 	if lnch.Config.Authenticate {
 		thehttpserver.ReadTimeout = vv.TIMEOUTRD
 		thehttpserver.WriteTimeout = vv.TIMEOUTWR

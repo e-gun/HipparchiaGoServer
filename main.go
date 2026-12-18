@@ -37,15 +37,16 @@ var PGOInfo string
 
 func main() {
 	const (
-		MSG1     = "%d works built: map[string]DbWork"
-		MSG2     = "%d authors built: map[string]DbAuthor"
-		MSG3     = "corpus maps built"
-		MSG4     = "unnested lemma map built (%d items)"
-		MSG5     = "nested lemma map built"
-		MSG6     = "load word weights"
-		SUMM     = "C3initialization took %.3fsC0"
-		QUIT     = "C4to stop the server pressC0 C1Control-CC0 C4or close this windowC0"
-		DBCLOSED = "C3database pool closedC0"
+		MSG1        = "%d works built: map[string]DbWork"
+		MSG2        = "%d authors built: map[string]DbAuthor"
+		MSG3        = "corpus maps built"
+		MSG4        = "unnested lemma map built (%d items)"
+		MSG5        = "nested lemma map built"
+		MSG6        = "load word weights"
+		SUMM        = "C3initialization took %.3fsC0"
+		QUIT        = "C4to stop the server pressC0 C1Control-CC0 C4or close this windowC0"
+		DBCLOSED    = "C3database pool closedC0"
+		FILESCLOSED = "C3all open files closed"
 	)
 
 	// inject some key variables
@@ -240,4 +241,10 @@ func main() {
 
 	db.SQLPool.Close() // close all pooled DB connections
 	msg.Emit(msg.ColStyle(DBCLOSED), -1)
+
+	// close log file handles on all message makers so they flush and release fds
+	for _, mk := range mkr {
+		_ = mk.Close()
+	}
+	msg.Emit(msg.ColStyle(FILESCLOSED), -1)
 }
