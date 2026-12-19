@@ -295,6 +295,12 @@ func GenerateNeighborsData(c *echo.Context, s str.SearchStruct) map[string]searc
 		}
 	}
 
+	// Drop references to the model embeddings and searcher so that per-word
+	// vector slices ([]float32) become eligible for GC.  In a tight self-test
+	// loop (3 models × 4 prep modes = 12 cycles) this can be tens of MB each.
+	embs = nil
+	searcher = nil
+
 	vlt.WSInfo.Del <- s.ID
 	return nn
 }

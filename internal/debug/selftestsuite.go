@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"runtime"
 	"strings"
 	"time"
 
@@ -313,4 +314,13 @@ func selftestsuite() {
 	lnch.Config.VectorModel = ovm
 	lnch.Config.VectorTextPrep = otx
 	lnch.Config.SelfTest = 0
+
+	// Force GC to reclaim the matrix memory accumulated during vector training.
+	// Each GloVe model alone can leave ~50 MB in the heap; across all models and
+	// prep modes this adds up to several hundred megabytes that are now eligible
+	// but not yet returned.  Two passes helps the second one clean up anything
+	// the first pass freed (e.g., intermediate allocations).
+	runtime.GC()
+	time.Sleep(100 * time.Millisecond) // give GC a moment to settle
+	runtime.GC()
 }
