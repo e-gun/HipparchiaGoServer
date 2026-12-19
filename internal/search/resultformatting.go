@@ -26,12 +26,49 @@ import (
 const (
 	MUREPLACE   = `<span class="match">$0</span>` // note $0 vs $1
 	HYPHREPLACE = `&nbsp;&nbsp;(&nbsp;match:&nbsp;<span class="match">%s</span>&nbsp;)`
+	TABLEROW    = `
+		<tr class="{{.TRClass}}">
+			<td>
+				<span class="findnumber">[{{.FindNumber}}]</span>&nbsp;{{.FindDate}}
+				{{.FindLocus}}
+			</td>
+			<td class="leftpad">
+				<span class="foundtext">{{.TheLine}}</span>
+			</td>
+		</tr>`
+
+	FINDTEMPL = `
+		<locus>
+			<span class="findnumber">[{{.Findnumber}}]</span>&nbsp;{{.FindDate}}
+			<span class="foundauthor">{{.Foundauthor}}</span>,&nbsp;<span class="foundwork">{{.Foundwork}}</span>
+			<clicktobrowse id="{{.FindURL}}"><span class="foundlocus">{{.FindLocus}}</span></clicktobrowse>
+		</locus>
+		{{.LocusBody}}`
+
+	SUMMARYT = `
+		{{.ExtraMsg}}
+		{{.Sought}}
+		<br>
+		Searched {{.WkCount}} works and found {{.PsgCount}} passages ({{.TimeElapsed}}s)
+		<br>
+		Sorted by {{.SortCriterion}}
+		{{.AuInfSuppl}}
+		<br>
+		{{.DtInfSuppl}}
+		{{.Suspension}}
+		{{.FilteredTitles}}
+	`
 )
 
 var (
 	// bytes.Buffer variables used repeatedly; the fan-out searcher, each worker creates one per query
 	// reduce heap allocation in the hot format loops
 	bufPool = sync.Pool{New: func() any { return &bytes.Buffer{} }}
+
+	// Pre-parsed templates — parsed once at init, reused on every call
+	tablerowTmpl  = template.Must(template.New("trt").Parse(TABLEROW))
+	findpassTmpl  = template.Must(template.New("tr").Parse(FINDTEMPL))
+	searchSumTmpl = template.Must(template.New("mt").Parse(SUMMARYT))
 )
 
 // FormatNoContextResults - build zero context search results table
@@ -48,17 +85,6 @@ func FormatNoContextResults(ss *str.SearchStruct) str.SearchOutputJSON {
 	//		</tr>
 
 	const (
-		TABLEROW = `
-		<tr class="{{.TRClass}}">
-			<td>
-				<span class="findnumber">[{{.FindNumber}}]</span>&nbsp;{{.FindDate}}
-				{{.FindLocus}}
-			</td>
-			<td class="leftpad">
-				<span class="foundtext">{{.TheLine}}</span>
-			</td>
-		</tr>`
-
 		DATES    = `[<span class="date">%s</span>]`
 		SPSUBBER = `<spcauthor">%s</span>,&nbsp;<spcwork">%s</span>: <clicktobrowse_id="%s--%d"><spclocus">%s</span></clicktobrowse>`
 	)
@@ -72,9 +98,6 @@ func FormatNoContextResults(ss *str.SearchStruct) str.SearchOutputJSON {
 	}
 
 	searchterm := gethighlighter(ss)
-
-	trt, e := template.New("trt").Parse(TABLEROW)
-	Msg.EC(e)
 
 	b := bufPool.Get().(*bytes.Buffer)
 	defer b.Reset()
@@ -129,7 +152,7 @@ func FormatNoContextResults(ss *str.SearchStruct) str.SearchOutputJSON {
 			TheLine:   mu,
 		}
 
-		err := trt.Execute(b, tr)
+		err := tablerowTmpl.Execute(b, tr)
 		Msg.EC(err)
 		i++
 	}
@@ -167,14 +190,6 @@ func FormatWithContextResults(thesearch *str.SearchStruct) str.SearchOutputJSON 
 	// </locus>
 
 	const (
-		FINDTEMPL = `
-		<locus>
-			<span class="findnumber">[{{.Findnumber}}]</span>&nbsp;{{.FindDate}}
-			<span class="foundauthor">{{.Foundauthor}}</span>,&nbsp;<span class="foundwork">{{.Foundwork}}</span>
-			<clicktobrowse id="{{.FindURL}}"><span class="foundlocus">{{.FindLocus}}</span></clicktobrowse>
-		</locus>
-		{{.LocusBody}}`
-
 		FOUNDLINE = `<span class="resultlocus">%s</span>&nbsp;<span class="foundtext">%s</span><br>
 		`
 		PSGTEMPL    = `%s_FROM_%d_TO_%d`
@@ -342,9 +357,6 @@ func FormatWithContextResults(thesearch *str.SearchStruct) str.SearchOutputJSON 
 		}
 	}
 
-	tmpl, e := template.New("tr").Parse(FINDTEMPL)
-	Msg.EC(e)
-
 	b := bufPool.Get().(*bytes.Buffer)
 	defer b.Reset()
 	defer bufPool.Put(b)
@@ -356,7 +368,7 @@ func FormatWithContextResults(thesearch *str.SearchStruct) str.SearchOutputJSON 
 			lines[j] = c
 		}
 		p.LocusBody = strings.Join(lines, "")
-		err := tmpl.Execute(b, p)
+		err := findpassTmpl.Execute(b, p)
 		Msg.EC(err)
 	}
 
@@ -388,19 +400,6 @@ func formatfinalsearchsummary(s *str.SearchStruct, skipped int) string {
 	//                <!-- did not hit the results cap -->
 	//                <br><span class="smallerthannormal">[Dropped 11 titles/headers from the results]</span>
 	const (
-		SUMMARY = `
-		{{.ExtraMsg}}
-		{{.Sought}}
-		<br>
-		Searched {{.WkCount}} works and found {{.PsgCount}} passages ({{.TimeElapsed}}s) 
-		<br>
-		Sorted by {{.SortCriterion}}
-		{{.AuInfSuppl}}
-		<br>
-		{{.DtInfSuppl}}
-		{{.Suspension}}
-		{{.FilteredTitles}}
-	`
 		BETW    = "Searched between %s and %s<br>"
 		DDM     = "<!-- dates did not matter -->"
 		NOCAP   = "<!-- did not hit the results cap -->"
@@ -467,10 +466,8 @@ func formatfinalsearchsummary(s *str.SearchStruct, skipped int) string {
 		"WkCount":        m.Sprintf("%d", s.SearchSize),
 	}
 
-	fft, e := template.New("mt").Parse(SUMMARY)
-	Msg.EC(e)
 	var b bytes.Buffer
-	err := fft.Execute(&b, summarymap)
+	err := searchSumTmpl.Execute(&b, summarymap)
 	Msg.EC(err)
 
 	return b.String()

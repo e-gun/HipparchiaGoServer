@@ -29,6 +29,29 @@ import (
 	"golang.org/x/text/message"
 )
 
+const (
+	authrMtpl = `
+		<span class="emph"><span class="emph">{{.Name}}</span></span>&nbsp;
+		[id: {{.ID}}]<br>&nbsp;
+		{{.Gen}}
+		{{.DateCalc}} {{.DateRec}}
+		<br>
+		Total words: {{.TotalWd}}
+		<br><br><span class="italic">work numbers:</span><br>`
+
+	authrWtpl = `
+		({{.ID}})&nbsp;
+		<span class="title">{{.Title}}</span>
+		[{{.Genre}}]&nbsp;
+		[{{.WdCount}} wds]
+		{{.PubInfo}}<br>`
+)
+
+var (
+	authrMTmpl = template.Must(template.New("mt").Parse(authrMtpl))
+	authrWTmpl = template.Must(template.New("wt").Parse(authrWtpl))
+)
+
 // jsstruct - this is for generating a specific ultra-boring brand of JSON that jQuery loves
 type jsstruct struct {
 	V string `json:"value"`
@@ -228,24 +251,6 @@ func RtGetJSHelpdata(c *echo.Context) error {
 }
 
 func RtGetJSAuthorinfo(c *echo.Context) error {
-	const (
-		MTEMPL = `
-		<span class="emph"><span class="emph">{{.Name}}</span></span>&nbsp;
-		[id: {{.ID}}]<br>&nbsp;
-		{{.Gen}}
-		{{.DateCalc}} {{.DateRec}}
-		<br>
-		Total words: {{.TotalWd}}
-		<br><br><span class="italic">work numbers:</span><br>`
-
-		WTEMPL = `
-		({{.ID}})&nbsp;
-		<span class="title">{{.Title}}</span>
-		[{{.Genre}}]&nbsp;
-		[{{.WdCount}} wds]
-		{{.PubInfo}}<br>`
-	)
-
 	type AUTempl struct {
 		Name     string
 		ID       string
@@ -311,16 +316,11 @@ func RtGetJSAuthorinfo(c *echo.Context) error {
 
 	sort.Slice(ww, func(i, j int) bool { return ww[i].ID < ww[j].ID })
 
-	mtt, e := template.New("mt").Parse(MTEMPL)
-	Msg.EC(e)
-	wtt, e := template.New("wt").Parse(WTEMPL)
-	Msg.EC(e)
-
 	var b bytes.Buffer
-	err := mtt.Execute(&b, at)
+	err := authrMTmpl.Execute(&b, at)
 	Msg.EC(err)
 	for _, w := range ww {
-		err = wtt.Execute(&b, w)
+		err = authrWTmpl.Execute(&b, w)
 		Msg.EC(err)
 	}
 
