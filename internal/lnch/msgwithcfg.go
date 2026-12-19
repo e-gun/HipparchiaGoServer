@@ -59,4 +59,5 @@ func UpdateMessageMakerWithConfig(m *mm.MessageMaker) {
 	m.LLvl = Config.LogLevel
 	m.Tick = Config.TickerActive
 	m.ToFile = Config.LogToFile
+	m.RegenerateReplacers()
 }

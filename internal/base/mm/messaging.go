@@ -88,6 +88,13 @@ type MessageMaker struct {
 	mtx    sync.RWMutex
 
 	logFile *os.File // persistent file handle for EmitToFile; opened lazily, closed via Close()
+
+	// Cached replacers — computed once from Win/BW and regenerated on config update.
+	// Avoids allocating a new strings.Replacer on every Color()/Styled() call.
+	colBW   *strings.Replacer // color tags → "" (black-and-white)
+	colANSI *strings.Replacer // color tags → ANSI codes (colored terminal)
+	styBW   *strings.Replacer // style tags → "" (black-and-white)
+	styANSI *strings.Replacer // style tags → ANSI codes (colored terminal)
 }
 
 func (m *MessageMaker) MAND(s string) {
@@ -225,21 +232,16 @@ func (m *MessageMaker) Close() error {
 	return nil
 }
 
-// Color - color text with ANSI codes by swapping out pseudo-tags
-func (m *MessageMaker) Color(tagged string) string {
-	// "[git: C4%sC0]" ==> green text for the %s
-	swap := strings.NewReplacer("C1", "", "C2", "", "C3", "", "C4", "", "C5", "", "C6", "", "C7", "", "C0", "")
-
-	if !m.Win && !m.BW {
-		swap = strings.NewReplacer("C1", YELLOW1, "C2", CYAN2, "C3", BLUE1, "C4", GREEN, "C5", RED1,
-			"C6", GREY3, "C7", BLINK, "C8", WHITE, "C0", RESET)
+// EnsureReplacers lazily builds (or rebuilds) the four cached strings.Replacer values.
+// Safe to call concurrently; only the first caller actually allocates.
+func (m *MessageMaker) ensureReplacers() {
+	if m.colANSI != nil {
+		return // already built
 	}
-	tagged = swap.Replace(tagged)
-	return tagged
-}
+	m.colBW = strings.NewReplacer("C1", "", "C2", "", "C3", "", "C4", "", "C5", "", "C6", "", "C7", "", "C8", "", "C0", "")
+	m.colANSI = strings.NewReplacer("C1", YELLOW1, "C2", CYAN2, "C3", BLUE1, "C4", GREEN, "C5", RED1,
+		"C6", GREY3, "C7", BLINK, "C8", WHITE, "C0", RESET)
 
-// Styled - style text with ANSI codes by swapping out pseudo-tags
-func (m *MessageMaker) Styled(tagged string) string {
 	const (
 		BOLD    = "\033[1m"
 		ITAL    = "\033[3m"
@@ -247,14 +249,37 @@ func (m *MessageMaker) Styled(tagged string) string {
 		REVERSE = "\033[7m"
 		STRIKE  = "\033[9m"
 	)
-	swap := strings.NewReplacer("S1", "", "S2", "", "S3", "", "S4", "", "S5", "", "S0", "")
+	m.styBW = strings.NewReplacer("S1", "", "S2", "", "S3", "", "S4", "", "S5", "", "S0", "")
+	m.styANSI = strings.NewReplacer("S1", BOLD, "S2", ITAL, "S3", UNDER, "S4", STRIKE, "S5", REVERSE,
+		"S0", RESET)
+}
 
-	if !m.Win && !m.BW {
-		swap = strings.NewReplacer("S1", BOLD, "S2", ITAL, "S3", UNDER, "S4", STRIKE, "S5", REVERSE,
-			"S0", RESET)
+// RegenerateReplacers rebuilds the cached replacers. Call after changing Win or BW at runtime.
+func (m *MessageMaker) RegenerateReplacers() {
+	m.colBW = nil
+	m.colANSI = nil
+	m.styBW = nil
+	m.styANSI = nil
+	m.ensureReplacers()
+}
+
+// Color - color text with ANSI codes by swapping out pseudo-tags
+func (m *MessageMaker) Color(tagged string) string {
+	// "[git: C4%sC0]" ==> green text for the %s
+	m.ensureReplacers()
+	if m.Win || m.BW {
+		return m.colBW.Replace(tagged)
 	}
-	tagged = swap.Replace(tagged)
-	return tagged
+	return m.colANSI.Replace(tagged)
+}
+
+// Styled - style text with ANSI codes by swapping out pseudo-tags
+func (m *MessageMaker) Styled(tagged string) string {
+	m.ensureReplacers()
+	if m.Win || m.BW {
+		return m.styBW.Replace(tagged)
+	}
+	return m.styANSI.Replace(tagged)
 }
 
 func (m *MessageMaker) ColStyle(tagged string) string {
