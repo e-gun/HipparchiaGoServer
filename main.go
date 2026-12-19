@@ -37,16 +37,18 @@ var PGOInfo string
 
 func main() {
 	const (
-		MSG1        = "%d works built: map[string]DbWork"
-		MSG2        = "%d authors built: map[string]DbAuthor"
-		MSG3        = "corpus maps built"
-		MSG4        = "unnested lemma map built (%d items)"
-		MSG5        = "nested lemma map built"
-		MSG6        = "load word weights"
-		SUMM        = "C3initialization took %.3fsC0"
-		QUIT        = "C4to stop the server pressC0 C1Control-CC0 C4or close this windowC0"
-		DBCLOSED    = "C3database pool closedC0"
-		FILESCLOSED = "C3all open files closed"
+		MSG1           = "%d works built: map[string]DbWork"
+		MSG2           = "%d authors built: map[string]DbAuthor"
+		MSG3           = "corpus maps built"
+		MSG4           = "unnested lemma map built (%d items)"
+		MSG5           = "nested lemma map built"
+		MSG6           = "load word weights"
+		SUMM           = "C3initialization took %.3fsC0"
+		QUIT           = "C4to stop the server pressC0 C1Control-CC0 C4or close this windowC0"
+		DBCLOSED       = "C3database pool closedC0"
+		FILESCLOSED    = "C3all open files closed"
+		FORCECLOSETIME = 3
+		FORCECLOSETXT  = "C5database pool Close() timed out — proceeding with exitC0"
 	)
 
 	// inject some key variables
@@ -225,7 +227,7 @@ func main() {
 	// [6] uncomment the next to generate "fontsubsetting/inuse.txt" (once in a very blue moon)
 	// (after that you should run "fontsubsetting/pyftsubset.sh" and regenerate the embedded filesystem fonts
 
-	// çmps.SubsetChars()
+	// mps.SubsetChars()
 
 	msg.Emit(msg.ColStyle(QUIT), -1)
 
@@ -239,12 +241,26 @@ func main() {
 
 	web.StartEchoServer() // blocks until SIGINT/SIGTERM; drains connections on return
 
-	db.SQLPool.Close() // close all pooled DB connections
-	msg.Emit(msg.ColStyle(DBCLOSED), -1)
-
 	// close log file handles on all message makers so they flush and release fds
 	for _, mk := range mkr {
 		_ = mk.Close()
 	}
 	msg.Emit(msg.ColStyle(FILESCLOSED), -1)
+
+	// Close the DB pool with a timeout so shutdown does not hang if there are
+	// lingering connections held by background goroutines (search hub, path info,
+	// debug self-tests, vector bot, etc.). pgxpool.Close() blocks until every
+	// acquired connection is returned; a runaway query can make that forever.
+	dbclosed := make(chan struct{})
+	go func() {
+		db.SQLPool.Close()
+		close(dbclosed)
+	}()
+
+	select {
+	case <-dbclosed:
+		msg.Emit(msg.ColStyle(DBCLOSED), -1)
+	case <-time.After(FORCECLOSETIME * time.Second):
+		msg.Emit(msg.ColStyle(FORCECLOSETXT), -1)
+	}
 }
