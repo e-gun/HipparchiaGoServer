@@ -65,74 +65,74 @@ function setmultiple(arrayofvars, value) {
 
 // searchfield.html structure
 
-const toplevelofsearchfieldhtml = Array('#searchfield', '#authorholdings', '#selectionendpoint');
+const toplevelofsearchfieldhtml = ['#searchfield', '#authorholdings', '#selectionendpoint'];
 
 // passage selection UI
 
-const levelsids = Array('#level05', '#level04', '#level03', '#level02', '#level01', '#level00');
+const levelsids = ['#level05', '#level04', '#level03', '#level02', '#level01', '#level00'];
 
-const inputids = levelsids.concat(Array('#rawlocationinput'));
+const inputids = levelsids.concat(['#rawlocationinput']);
 
-const endpointlevelssids = Array('#level05endpoint', '#level04endpoint', '#level03endpoint', '#level02endpoint',
-    '#level01endpoint', '#level00endpoint');
+const endpointlevelssids = ['#level05endpoint', '#level04endpoint', '#level03endpoint', '#level02endpoint',
+    '#level01endpoint', '#level00endpoint'];
 
-const endpointids = endpointlevelssids.concat(Array('#rawendpointinput', '#authorendpoint', '#workendpoint'));
+const endpointids = endpointlevelssids.concat(['#rawendpointinput', '#authorendpoint', '#workendpoint']);
 
-const endpointnotices = Array('#endpointnotice', '#fromnotice');
+const endpointnotices = ['#endpointnotice', '#fromnotice'];
 
-const endpointbuttons = Array('#endpointbutton-isopen', '#endpointbutton-isclosed');
+const endpointbuttons = ['#endpointbutton-isopen', '#endpointbutton-isclosed'];
 
-const endpointnotification = Array().concat(endpointnotices, endpointbuttons);
+const endpointnotification = [].concat(endpointnotices, endpointbuttons);
 
-const rawinputboxes = Array('#rawlocationinput', '#rawendpointinput');
+const rawinputboxes = ['#rawlocationinput', '#rawendpointinput'];
 
-const rawinputuielements = Array().concat(rawinputboxes, endpointnotification);
+const rawinputuielements = [].concat(rawinputboxes, endpointnotification);
 
 const endpointnoticesandbuttons = endpointnotices.concat(endpointbuttons);
 
 // category selection ui
 
-const categoryautofills = Array('#genresautocomplete', '#workgenresautocomplete', '#locationsautocomplete',
-    '#provenanceautocomplete');
+const categoryautofills = ['#genresautocomplete', '#workgenresautocomplete', '#locationsautocomplete',
+    '#provenanceautocomplete'];
 
-const nonessentialautofills = Array().concat(categoryautofills, ['#worksautocomplete']);
+const nonessentialautofills = [].concat(categoryautofills, ['#worksautocomplete']);
 
-const allautofills = Array().concat(nonessentialautofills, ['#authorsautocomplete']);
+const allautofills = [].concat(nonessentialautofills, ['#authorsautocomplete']);
 
 // info buttons
 
-const infobuttons = Array('#authinfobutton', '#genreinfobutton');
+const infobuttons = ['#authinfobutton', '#genreinfobutton'];
 
 // action buttons
 
-const coreactionbuttons = Array('#addauthortosearchlist', '#excludeauthorfromsearchlist');
-const extendedactionbuttons = Array('#browseto', '#fewerchoices');
-const genreselectbuttons = Array('#pickgenrebutton', '#excludegenrebutton');
-const actionbuttons = Array().concat(coreactionbuttons, extendedactionbuttons, genreselectbuttons);
+const coreactionbuttons = ['#addauthortosearchlist', '#excludeauthorfromsearchlist'];
+const extendedactionbuttons = ['#browseto', '#fewerchoices'];
+const genreselectbuttons = ['#pickgenrebutton', '#excludegenrebutton'];
+const actionbuttons = [].concat(coreactionbuttons, extendedactionbuttons, genreselectbuttons);
 
 // active options
 
-const lemmatabagoptions = Array('#winnertakesall-ison', '#unlemmatized-ison', '#flatlemma-ison', '#alternates-ison');
-const trimmingoptions = Array('#trimming-none', '#trimming-declined', '#trimming-conjugated');
+const lemmatabagoptions = ['#winnertakesall-ison', '#unlemmatized-ison', '#flatlemma-ison', '#alternates-ison'];
+const trimmingoptions = ['#trimming-none', '#trimming-declined', '#trimming-conjugated'];
 // datespinners and includespuria checkboxes
 
-const datespinners = Array('#edts', '#ldts');
-const extrasearchcriteria = Array().concat(datespinners, ['#spuriacheckboxes']);
+const datespinners = ['#edts', '#ldts'];
+const extrasearchcriteria = [].concat(datespinners, ['#spuriacheckboxes']);
 
 // infoboxes + infotables
 
-const infoboxes = Array('#genrelistcontents', '#selectionstable', '#searchlistcontents');
+const infoboxes = ['#genrelistcontents', '#selectionstable', '#searchlistcontents'];
 
 // loadandsave UI
 
-const loadandsaveslots = Array('#loadslots', '#saveslots');
+const loadandsaveslots = ['#loadslots', '#saveslots'];
 
 // searchforms
 
-const extrasearchform = Array('#proximatesearchform');
-const lemmatasearchforms = Array('#lemmatasearchform', '#proximatelemmatasearchform');
-const allextrasearchfroms = Array().concat(extrasearchform, lemmatasearchforms);
-const extrasearchuielements = Array('#nearornot', '#termonecheckbox', '#termtwocheckbox', '#complexsearching');
+const extrasearchform = ['#proximatesearchform'];
+const lemmatasearchforms = ['#lemmatasearchform', '#proximatelemmatasearchform'];
+const allextrasearchfroms = [].concat(extrasearchform, lemmatasearchforms);
+const extrasearchuielements = ['#nearornot', '#termonecheckbox', '#termtwocheckbox', '#complexsearching'];
 
 // spinners
 
@@ -151,22 +151,22 @@ const vectorboxes = ['#cosdistbysentence', '#cosdistbylineorword', '#semanticvec
 // >>> f = re.compile(r'type="checkbox" id="(.*?)"')
 // >>> re.findall(f,x)
 
-let vectoroptionarray = Array('cosdistbysentence', 'cosdistbylineorword', 'semanticvectorquery',
-    'nearestneighborsquery', 'tensorflowgraph', 'sentencesimilarity', 'topicmodel', 'analogyfinder');
+let vectoroptionarray = ['cosdistbysentence', 'cosdistbylineorword', 'semanticvectorquery',
+    'nearestneighborsquery', 'tensorflowgraph', 'sentencesimilarity', 'topicmodel', 'analogyfinder'];
 
 
 // collections of elements that have logical connections
 
 const corepickui = ['#worksautocomplete', '#makeanindex', '#textofthis', '#browseto', '#authinfobutton', '#makevocablist'];
-const postauthorpickui = Array().concat(corepickui, coreactionbuttons);
-const postbrowsepickui = Array().concat(corepickui, ['#browserdialog']);
-const extrauichoices = Array().concat(categoryautofills);
+const postauthorpickui = [].concat(corepickui, coreactionbuttons);
+const postbrowsepickui = [].concat(corepickui, ['#browserdialog']);
+const extrauichoices = [].concat(categoryautofills);
 
 // firstload hiding
-const miscfirstloadhides = Array('#browserdialog', '#helptabs', '#fewerchoicesbutton', '#lemmatizing-ison',
+const miscfirstloadhides = ['#browserdialog', '#helptabs', '#fewerchoicesbutton', '#lemmatizing-ison',
     '#vectorizing-ison', '#alt_upperleftbuttons', '#analogiesinputarea', '#extendsearchbutton-ispresentlyopen',
-    '#vectorsearchcheckbox', '#trimmingcheckboxes', '#ldamodel-ison', '#ldasearches');
-const tohideonfirstload = Array().concat(miscfirstloadhides, endpointnoticesandbuttons,
+    '#vectorsearchcheckbox', '#trimmingcheckboxes', '#ldamodel-ison', '#ldasearches'];
+const tohideonfirstload = [].concat(miscfirstloadhides, endpointnoticesandbuttons,
     endpointids, inputids, actionbuttons, infobuttons, infoboxes, lemmatasearchforms, extrasearchcriteria,
     lemmatabagoptions, extrasearchuielements);
 
