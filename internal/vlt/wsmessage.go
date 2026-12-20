@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/e-gun/HipparchiaGoServer/internal/lnch"
@@ -29,10 +30,11 @@ var Msg = lnch.NewMessageMakerWithDefaults()
 //
 
 type WSClient struct {
-	ID   string
-	Conn *websocket.Conn
-	Pool *wspool
-	Done chan struct{}
+	ID    string
+	Conn  *websocket.Conn
+	Pool  *wspool
+	Done  chan struct{}
+	wrmtx sync.Mutex // guards all Conn.WriteMessage() calls
 }
 
 type polldata struct {
@@ -175,10 +177,12 @@ func (pool *wspool) WSPoolStartListening() {
 	writemsg := func(jso *wsjsout) {
 		for cl := range pool.ClientMap {
 			if cl.ID == jso.ID {
+				cl.wrmtx.Lock()
 				cl.Conn.SetWriteDeadline(time.Now().Add(vv.WSWRITEDEADLINE))
 				js, y := json.Marshal(jso)
 				Msg.EC(y)
 				e := cl.Conn.WriteMessage(websocket.TextMessage, js)
+				cl.wrmtx.Unlock()
 				if e != nil {
 					Msg.WARN(fmt.Sprintf(MSG2, jso.ID))
 					cl.Conn.Close()
@@ -298,12 +302,15 @@ func WSPinger(c *WSClient) {
 		case <-c.Done:
 			return
 		case <-ticker.C:
+			c.wrmtx.Lock()
 			c.Conn.SetWriteDeadline(time.Now().Add(vv.WSWRITEDEADLINE))
 			if err := c.Conn.WriteMessage(websocket.PingMessage, nil); err != nil {
+				c.wrmtx.Unlock()
 				// write to a dead connection; closing so the client is removed from the pool
 				c.Conn.Close()
 				return
 			}
+			c.wrmtx.Unlock()
 		}
 	}
 }
