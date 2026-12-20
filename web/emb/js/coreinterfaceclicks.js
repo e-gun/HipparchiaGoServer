@@ -201,7 +201,7 @@ function generateautofilllocationstring(){
     let l1 = document.getElementById("level01").value;
     let l0 = document.getElementById("level00").value;
     let lvls = [ l5, l4, l3, l2, l1, l0];
-    let loc = Array();
+    let loc = [];
     for (let i = 5; i > -1; i-- ) {
         if (lvls[i] !== '') {
             loc.push(lvls[i]);
@@ -249,27 +249,27 @@ $('#addtolist').click(function(){ addtosearchlist(); });
 $('#fewerchoicesbutton').click(function(){
     $('#morechoicesbutton').show();
     $('#fewerchoicesbutton').hide();
-    let ids = Array('#fewerchoices', '#genresautocomplete', '#workgenresautocomplete', '#locationsautocomplete',
+    let ids = ['#fewerchoices', '#genresautocomplete', '#workgenresautocomplete', '#locationsautocomplete',
         '#provenanceautocomplete', '#pickgenre', '#excludegenre', '#genreinfo', '#genrelistcontents', '#edts',
-        '#ldts', '#spuriacheckboxes');
+        '#ldts', '#spuriacheckboxes'];
     hidemany(ids);
     });
 
 $('#morechoicesbutton').click(function(){
     $('#morechoicesbutton').hide();
     $('#fewerchoicesbutton').show();
-    const ids = Array('#fewerchoices', '#genresautocomplete', '#workgenresautocomplete', '#locationsautocomplete',
-        '#provenanceautocomplete', '#pickgenre', '#excludegenre', '#genreinfo', '#edts', '#ldts', '#spuriacheckboxes');
+    const ids = ['#fewerchoices', '#genresautocomplete', '#workgenresautocomplete', '#locationsautocomplete',
+        '#provenanceautocomplete', '#pickgenre', '#excludegenre', '#genreinfo', '#edts', '#ldts', '#spuriacheckboxes'];
     // showmany(ids);
-    let toshow = Array().concat(categoryautofills, extrasearchcriteria, genreselectbuttons);
+    let toshow = [].concat(categoryautofills, extrasearchcriteria, genreselectbuttons);
     showmany(toshow);
     loadoptions();
     });
 
 function showextendedsearch() {
-        let ids = Array('#cosinedistancesentencecheckbox', '#cosinedistancelineorwordcheckbox', '#semanticvectorquerycheckbox',
+        let ids = ['#cosinedistancesentencecheckbox', '#cosinedistancelineorwordcheckbox', '#semanticvectorquerycheckbox',
             '#semanticvectornnquerycheckbox', '#tensorflowgraphcheckbox', '#sentencesimilaritycheckbox', '#complexsearching', '#topicmodelcheckbox',
-            '#analogiescheckbox');
+            '#analogiescheckbox'];
         showmany(ids);
         }
 

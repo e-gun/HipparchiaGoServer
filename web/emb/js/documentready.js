@@ -83,7 +83,7 @@ $(document).ready( function () {
         if (terms['skg'].slice(-1) === ' ') { terms['skg'] = terms['skg'].slice(0,-1) + '%20'; }
         if (terms['prx'].slice(-1) === ' ') { terms['prx'] = terms['prx'].slice(0,-1) + '%20'; }
 
-        let qstringarray = Array();
+        let qstringarray = [];
         for (let t in terms) {
             if (terms[t] !== '') {qstringarray.push(t+'='+terms[t]); }
         }

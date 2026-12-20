@@ -72,7 +72,7 @@ $('#autofillinput').click( function(){
 
 $('#manualinput').click( function(){
     setoptions('rawinputstyle', 'yes'); $('#usingrawinput').show(); $('#usingautoinput').hide();
-    let elementarray = Array().concat(levelsids, endpointlevelssids);
+    let elementarray = [].concat(levelsids, endpointlevelssids);
     hidemany(elementarray);
 });
 

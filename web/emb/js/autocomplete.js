@@ -41,7 +41,7 @@ function reloadselections(selectiondata){
     }
 
 function reloadAuthorlist(){
-    let ids = Array('#lexica', '#authorholdings', '#selectionendpoint');
+    let ids = ['#lexica', '#authorholdings', '#selectionendpoint'];
     hidemany(ids);
     hidemany(actionbuttons);
     hidemany(nonessentialautofills);
@@ -225,7 +225,7 @@ function loadWorklist(authornumber){
     $('#endpointbutton-isopen').hide();
     $.getJSON('/get/json/worksof/'+authornumber, function (selectiondata) {
         let dLen = selectiondata.length;
-        let worksfound = Array();
+        let worksfound = [];
         let wac = $('#worksautocomplete');
         for (let i = 0; i < dLen; i++) { worksfound.push(selectiondata[i]); }
         wac.autocomplete( "enable" );
