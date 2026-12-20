@@ -63,10 +63,6 @@ function setmultiple(arrayofvars, value) {
 // ID COLLECTIONS
 //
 
-// searchfield.html structure
-
-const toplevelofsearchfieldhtml = ['#searchfield', '#authorholdings', '#selectionendpoint'];
-
 // passage selection UI
 
 const levelsids = ['#level05', '#level04', '#level03', '#level02', '#level01', '#level00'];
@@ -113,7 +109,7 @@ const actionbuttons = [].concat(coreactionbuttons, extendedactionbuttons, genres
 // active options
 
 const lemmatabagoptions = ['#winnertakesall-ison', '#unlemmatized-ison', '#flatlemma-ison', '#alternates-ison'];
-const trimmingoptions = ['#trimming-none', '#trimming-declined', '#trimming-conjugated'];
+
 // datespinners and includespuria checkboxes
 
 const datespinners = ['#edts', '#ldts'];
@@ -131,7 +127,6 @@ const loadandsaveslots = ['#loadslots', '#saveslots'];
 
 const extrasearchform = ['#proximatesearchform'];
 const lemmatasearchforms = ['#lemmatasearchform', '#proximatelemmatasearchform'];
-const allextrasearchfroms = [].concat(extrasearchform, lemmatasearchforms);
 const extrasearchuielements = ['#nearornot', '#termonecheckbox', '#termtwocheckbox', '#complexsearching'];
 
 // spinners
@@ -143,9 +138,6 @@ const nonvectorspinners = ["#earliestdate", "#latestdate", "#hitlimitspinner", "
 const vectorcheckboxspans = ['#cosinedistancesentencecheckbox', '#cosinedistancelineorwordcheckbox', '#semanticvectorquerycheckbox',
     '#semanticvectornnquerycheckbox', '#tensorflowgraphcheckbox', '#sentencesimilaritycheckbox', '#topicmodelcheckbox',
     '#analogiescheckbox', '#vectortestcheckbox'];
-
-const vectorboxes = ['#cosdistbysentence', '#cosdistbylineorword', '#semanticvectorquery', '#nearestneighborsquery',
-    '#tensorflowgraph', '#sentencesimilarity', '#topicmodel', '#vectortestfunction'];
 
 // the checkbox names can be found via: vectorhtmlforfrontpage() in vectorformatting.py
 // >>> f = re.compile(r'type="checkbox" id="(.*?)"')
@@ -160,7 +152,6 @@ let vectoroptionarray = ['cosdistbysentence', 'cosdistbylineorword', 'semanticve
 const corepickui = ['#worksautocomplete', '#makeanindex', '#textofthis', '#browseto', '#authinfobutton', '#makevocablist'];
 const postauthorpickui = [].concat(corepickui, coreactionbuttons);
 const postbrowsepickui = [].concat(corepickui, ['#browserdialog']);
-const extrauichoices = [].concat(categoryautofills);
 
 // firstload hiding
 const miscfirstloadhides = ['#browserdialog', '#helptabs', '#fewerchoicesbutton', '#lemmatizing-ison',

@@ -245,7 +245,7 @@ func WithinXWordsSearch(first str.SearchStruct) str.SearchStruct {
 	count = 0
 	for idx, lines := range bundlemapper {
 		var bundle []string
-		for i := 0; i < len(lines); i++ {
+		for i := range lines {
 			bundle = append(bundle, ColumnPicker(first.SrchColumn, lines[i]))
 		}
 		kvp[count] = kvpair{K: idx, V: strings.Join(bundle, " ")}
@@ -316,7 +316,7 @@ func WithinXWordsSearch(first str.SearchStruct) str.SearchStruct {
 	workers := lnch.Config.WorkerCount
 	findchannels := make([]<-chan int, workers)
 
-	for i := 0; i < workers; i++ {
+	for i := range workers {
 		fc, ee := xwordsconsumer(ctx, emit, basicprxfinder, submatchsrchfinder, pd, first.NotNear)
 		Msg.EC(ee)
 		findchannels[i] = fc
@@ -603,7 +603,7 @@ func iterativeproxwordsmatching(text string, sought string, proximity int) []str
 
 	last := len(segments) - 1
 
-	for i := 0; i < len(segments); i++ {
+	for i := range segments {
 		splt := strings.Split(strings.TrimSpace(segments[i]), " ")
 		if i != last {
 			tail = selectivebuilder(splt)
