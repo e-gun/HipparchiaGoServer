@@ -19,14 +19,14 @@ function consolidatedbrowseonclick(pfx, url) {
             success: function (passagereturned) {
                 let bf = $('#browseforward');
                 let bb = $('#browseback');
-                bf.unbind('click');
-                bb.unbind('click');
+                bf.off('click');
+                bb.off('click');
 
                 let fb = parsepassagereturned(passagereturned);
                 // left and right arrow keys
 
-                bf.bind('click', function(){ browseuponclick(fb[0]); });
-                bb.bind('click', function(){ browseuponclick(fb[1]); });
+                bf.on('click', function(){ browseuponclick(fb[0]); });
+                bb.on('click', function(){ browseuponclick(fb[1]); });
             }
         }
     );

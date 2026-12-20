@@ -145,10 +145,10 @@ $(document).ready( function () {
             }
         });
 
-    $('#browserclose').bind("click", function(){
+    $('#browserclose').on("click", function(){
     		$('#browserdialog').hide();
-    		$('#browseback').unbind('click');
-    		$('#browseforward').unbind('click');
+    		$('#browseback').off('click');
+    		$('#browseforward').off('click');
     		}
 		);
 	});
