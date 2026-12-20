@@ -130,20 +130,7 @@ $(document).ready( function () {
     $('#wordisnear').click( function(){ setoptions('nearornot', 'near'); });
     $('#wordisnotnear').click( function(){ setoptions('nearornot', 'notnear'); });
 
-    $('#proximityspinner').spinner({
-        min: 1,
-        max: 10,
-        value: 1,
-        step: 1,
-        stop: function( event, ui ) {
-            let result = $('#proximityspinner').spinner('value');
-            setoptions('proximity', String(result));
-            },
-        spin: function( event, ui ) {
-            let result = $('#proximityspinner').spinner('value');
-            setoptions('proximity', String(result));
-            }
-        });
+    setupSpinner('#proximityspinner', 'proximity', { min: 1, max: 10, value: 1, step: 1 });
 
     $('#browserclose').on("click", function(){
     		$('#browserdialog').hide();
@@ -340,111 +327,34 @@ $('#load05').click( function(){ $.getJSON('/sc/get/05').always( function() { $.g
 
 
 //
-// NON-VECTOR SPINNERS
 //
+// NON-VECTOR SPINNERS
 
 
-$('#linesofcontextspinner').spinner({
-    max: 20,
-    min: 0,
-    value: 2,
-    step: 2,
-    stop: function( event, ui ) {
-        let result = $('#linesofcontextspinner').spinner('value');
-        setoptions('linesofcontext', String(result));
-    },
-    spin: function( event, ui ) {
-        let result = $('#linesofcontextspinner').spinner('value');
-        setoptions('linesofcontext', String(result));
-    }
-});
+// any number of spinner elements.  `refresh` (boolean) controls whether
+// refreshselections() is chained after setoptions resolves.
 
-$('#browserspinner').spinner({
-    max: 50,
-    min: 5,
-    value: 1,
-    stop: function( event, ui ) {
-        let result = $('#browserspinner').spinner('value');
-        setoptions('browsercontext', String(result));
-    },
-    spin: function( event, ui ) {
-        let result = $('#browserspinner').spinner('value');
-        setoptions('browsercontext', String(result));
-    }
-});
+function setupSpinner(sel, sessionvar, opts, refresh) {
+    var $el = $(sel);
 
-$( '#hitlimitspinner' ).spinner({
-    min: 1,
-    value: 1000,
-    step: 50,
-    stop: function( event, ui ) {
-        let result = $('#hitlimitspinner').spinner('value');
-        setoptions('maxresults', String(result));
-    },
-    spin: function( event, ui ) {
-        let result = $('#hitlimitspinner').spinner('value');
-        setoptions('maxresults', String(result));
-    }
-});
+    var handler = function(event, ui) {
+        var result = $el.spinner('value');
+        var p = setoptions(sessionvar, String(result));
+        if (refresh) { p.then(function(){ refreshselections(); }); }
+    };
 
-$( '#neighborcount' ).spinner({
-    min: 4,
-    value: 20,
-    step: 1,
-    stop: function( event, ui ) {
-        let result = $('#neighborcount').spinner('value');
-        setoptions('neighborcount', String(result));
-    },
-    spin: function( event, ui ) {
-        let result = $('#neighborcount').spinner('value');
-        setoptions('neighborcount', String(result));
-    }
-});
+    opts.stop = handler;
+    opts.spin = handler;
+    $el.spinner(opts);
+}
 
-$( '#ldatopiccount' ).spinner({
-    min: 4,
-    value: 20,
-    step: 1,
-    stop: function( event, ui ) {
-        let result = $('#ldatopiccount').spinner('value');
-        setoptions('ldatopiccount', String(result));
-    },
-    spin: function( event, ui ) {
-        let result = $('#ldatopiccount').spinner('value');
-        setoptions('ldatopiccount', String(result));
-    }
-});
-
-$( '#latestdate' ).spinner({
-    min: -850,
-    max: 1500,
-    value: 1500,
-    step: 50,
-    stop: function( event, ui ) {
-        let result = $('#latestdate').spinner('value');
-        setoptions('latestdate', String(result)).then(function(){ refreshselections(); });
-    },
-    spin: function( event, ui ) {
-        let result = $('#latestdate').spinner('value');
-        setoptions('latestdate', String(result)).then(function(){ refreshselections(); });
-    }
-});
-
-
-$( '#earliestdate' ).spinner({
-    min: -850,
-    max: 1500,
-    value: -850,
-    step: 50,
-    stop: function( event, ui ) {
-        let result = $('#earliestdate').spinner('value');
-        setoptions('earliestdate', String(result)).then(function(){ refreshselections(); });
-    },
-    spin: function( event, ui ) {
-        let result = $('#earliestdate').spinner('value');
-        setoptions('earliestdate', String(result)).then(function(){ refreshselections(); });
-    }
-});
+setupSpinner('#earliestdate',        'earliestdate',   { min: -850, max: 1500, value: -850, step: 50 }, true);
+setupSpinner('#latestdate',          'latestdate',     { min: -850, max: 1500, value: 1500, step: 50 }, true);
+setupSpinner('#linesofcontextspinner', 'linesofcontext', { min: 0, max: 20, value: 2, step: 2 });
+setupSpinner('#browserspinner',       'browsercontext', { min: 5, max: 50, value: 1 });
+setupSpinner('#hitlimitspinner',      'maxresults',     { min: 1, value: 1000, step: 50 });
+setupSpinner('#neighborcount',        'neighborcount',  { min: 4, value: 20, step: 1 });
+setupSpinner('#ldatopiccount',        'ldatopiccount',  { min: 4, value: 20, step: 1 });
 
 
 // 'width' property not working when you define the spinners
@@ -498,8 +408,6 @@ righttmodalheader.ondblclick = function() {
 // pulldown is 120; spinner has arrow icons on side that add width
 //
 
-$("#hitlimitspinner").width(116);
-$("#linesofcontextspinner").width(116);
-$("#browserspinner").width(116);
-$("#neighborcount").width(116);
-$("#ldatopiccount").width(116);
+for (let i = 0; i < nonvectorspinners.length; i++) {
+    $(nonvectorspinners[i]).width(116);
+}
