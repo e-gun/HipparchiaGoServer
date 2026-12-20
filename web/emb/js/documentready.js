@@ -422,13 +422,11 @@ $( '#latestdate' ).spinner({
     step: 50,
     stop: function( event, ui ) {
         let result = $('#latestdate').spinner('value');
-        setoptions('latestdate', String(result));
-        refreshselections();
+        setoptions('latestdate', String(result)).then(function(){ refreshselections(); });
     },
     spin: function( event, ui ) {
         let result = $('#latestdate').spinner('value');
-        setoptions('latestdate', String(result));
-        refreshselections();
+        setoptions('latestdate', String(result)).then(function(){ refreshselections(); });
     }
 });
 
@@ -440,13 +438,11 @@ $( '#earliestdate' ).spinner({
     step: 50,
     stop: function( event, ui ) {
         let result = $('#earliestdate').spinner('value');
-        setoptions('earliestdate', String(result));
-        refreshselections();
+        setoptions('earliestdate', String(result)).then(function(){ refreshselections(); });
     },
     spin: function( event, ui ) {
         let result = $('#earliestdate').spinner('value');
-        setoptions('earliestdate', String(result));
-        refreshselections();
+        setoptions('earliestdate', String(result)).then(function(){ refreshselections(); });
     }
 });
 

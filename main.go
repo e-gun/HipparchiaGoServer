@@ -48,7 +48,7 @@ func main() {
 		DBCLOSED       = "C3database pool closedC0"
 		FILESCLOSED    = "C3all open files closed"
 		FORCECLOSETIME = 3
-		FORCECLOSETXT  = "C5database pool Close() timed out — proceeding with exitC0"
+		FORCECLOSETXT  = "C4database pool Close() timed out — proceeding with exitC0"
 	)
 
 	// inject some key variables

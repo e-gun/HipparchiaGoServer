@@ -41,13 +41,16 @@ function togglemany(arrayofelements) {
         }
 }
 
+// _optionsPromise is a chain — each setoptions call appends to it so requests
+// are serialized (same order as calls) but never block the main thread.
+let _optionsPromise = Promise.resolve();
+
 function setoptions(sessionvar, value){
-	$.getJSON( {url: '/setoption/' + sessionvar + '/' + value,
-	    async: false,
-	    success: function (resultdata) {
-		 // do nothing special: the return exists but is not relevant
-	    }
-	    });
+	let p = _optionsPromise.then(function(){
+		return $.getJSON('/setoption/' + sessionvar + '/' + value);
+	}).catch(function(){/* swallow — don't break the chain on error */});
+	_optionsPromise = p;
+	return p;
 }
 
 function setmultiple(arrayofvars, value) {

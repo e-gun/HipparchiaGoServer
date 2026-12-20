@@ -76,97 +76,76 @@ $('#manualinput').click( function(){
     hidemany(elementarray);
 });
 
+// Helper: set an option and run callbacks after the server acknowledges it.
+// Prevents race conditions where refreshselections/loadoptions fire before
+// the server-side session variable has been updated.
+function setoptionsthen(sessionvar, value, callback) {
+    setoptions(sessionvar, value).then(callback);
+}
+
 $('#includespuria').change(function() {
-    if(this.checked) { setoptions('spuria', 'yes'); } else { setoptions('spuria', 'no'); }
-    refreshselections();
-    loadoptions();
-    });
+    setoptionsthen('spuria', this.checked ? 'yes' : 'no', function(){ refreshselections(); loadoptions(); });
+});
 
 $('#includevaria').change(function() {
-    if(this.checked) { setoptions('varia', 'yes'); } else { setoptions('varia', 'no'); }
-    refreshselections();
-    loadoptions();
-    });
+    setoptionsthen('varia', this.checked ? 'yes' : 'no', function(){ refreshselections(); loadoptions(); });
+});
 
 $('#includeincerta').change(function() {
-    if(this.checked) { setoptions('incerta', 'yes'); } else { setoptions('incerta', 'no'); }
-    refreshselections();
-    loadoptions();
-    });
+    setoptionsthen('incerta', this.checked ? 'yes' : 'no', function(){ refreshselections(); loadoptions(); });
+});
 
 $('#greekcorpus').change(function() {
-    if(this.checked) { setoptions('greekcorpus', 'yes'); } else { setoptions('greekcorpus', 'no'); }
-    refreshselections();
-    loadoptions();
-    });
+    setoptionsthen('greekcorpus', this.checked ? 'yes' : 'no', function(){ refreshselections(); loadoptions(); });
+});
 
 $('#latincorpus').change(function() {
-    if(this.checked) { setoptions('latincorpus', 'yes'); } else { setoptions('latincorpus', 'no'); }
-    refreshselections();
-    loadoptions();
-    });
+    setoptionsthen('latincorpus', this.checked ? 'yes' : 'no', function(){ refreshselections(); loadoptions(); });
+});
 
 $('#inscriptioncorpus').change(function() {
-    if(this.checked) { setoptions('inscriptioncorpus', 'yes'); } else { setoptions('inscriptioncorpus', 'no'); }
-    refreshselections();
-    loadoptions();
-    });
+    setoptionsthen('inscriptioncorpus', this.checked ? 'yes' : 'no', function(){ refreshselections(); loadoptions(); });
+});
 
 $('#papyruscorpus').change(function() {
-    if(this.checked) { setoptions('papyruscorpus', 'yes'); } else { setoptions('papyruscorpus', 'no'); }
-    refreshselections();
-    loadoptions();
-    });
+    setoptionsthen('papyruscorpus', this.checked ? 'yes' : 'no', function(){ refreshselections(); loadoptions(); });
+});
 
 $('#christiancorpus').change(function() {
-    if(this.checked) { setoptions('christiancorpus', 'yes'); } else { setoptions('christiancorpus', 'no'); }
-    refreshselections();
-    loadoptions();
-    });
+    setoptionsthen('christiancorpus', this.checked ? 'yes' : 'no', function(){ refreshselections(); loadoptions(); });
+});
 
 $('#vocbycount').change(function() {
-    if(this.checked) { setoptions('vocbycount', 'yes'); } else { setoptions('vocbycount', 'no'); }
-    refreshselections();
-    loadoptions();
+    setoptionsthen('vocbycount', this.checked ? 'yes' : 'no', function(){ refreshselections(); loadoptions(); });
 });
 
 $('#vocscansion').change(function() {
-    if(this.checked) { setoptions('vocscansion', 'yes'); } else { setoptions('vocscansion', 'no'); }
-    refreshselections();
-    loadoptions();
+    setoptionsthen('vocscansion', this.checked ? 'yes' : 'no', function(){ refreshselections(); loadoptions(); });
 });
 
 // lemmata and vectors
 
 $('#isvectorsearch').change(function() {
     if(this.checked) {
-        setoptions('isvectorsearch', 'yes');
         showvectornotification();
-        refreshselections();
-        loadoptions();
+        setoptions('isvectorsearch', 'yes').then(function(){ refreshselections(); loadoptions(); });
         lsf.attr('placeholder', '(semantic neighbors of...)');
     } else {
-        setoptions('isvectorsearch', 'no');
         hidevectornotification();
-        refreshselections();
-        loadoptions();
+        setoptions('isvectorsearch', 'no').then(function(){ refreshselections(); loadoptions(); });
         lsf.attr('placeholder', '(all forms of...)');
     }
 });
 
 $('#isldasearch').change(function() {
     if(this.checked) {
-        setoptions('isldasearch', 'yes');
         showtopicnotification();
-        refreshselections();
-        loadoptions();
+        setoptions('isldasearch', 'yes').then(function(){ refreshselections(); loadoptions(); });
         lsf.attr('placeholder', '(topic model for...)');
         wsf.attr('placeholder', '(topic model for...)');
     } else {
-        setoptions('isldasearch', 'no');
         hidetopicnotification();
-        refreshselections();
-        loadoptions();
+        setoptions('isldasearch', 'no').then(function(){ refreshselections(); loadoptions(); });
         lsf.attr('placeholder', '(all forms of...)');
         wsf.attr('placeholder', '(looking for...)')
     }
@@ -231,8 +210,7 @@ trmonelem.change(function() {
         lsf.val('');
         wsf.show();
         vct.hide();
-        setoptions('isvectorsearch', 'no');
-        loadoptions();
+        setoptions('isvectorsearch', 'no').then(function(){ loadoptions(); });
         hidelemmatanotification();
         hidevectornotification();
         if(!trmtwolem.is(':checked')) {
