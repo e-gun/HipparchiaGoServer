@@ -344,25 +344,22 @@ function lexsrch() {
 // DROPDOWNS
 //
 
-function csscolordropdowndisplay() {
-    document.getElementById("cssmode").classList.toggle("show");
+// Single handler for all dropdown toggles — driven by data-dropdown-id on the button.
+function toggledropdown(eid) {
+    document.getElementById(eid).classList.toggle("show");
 }
 
-function fontdropdowndisplay() {
-    document.getElementById("displayfont").classList.toggle("show");
-}
-
-function nnmodeldowndisplay() {
-    document.getElementById("nnmodeldd").classList.toggle("show");
-}
-
-function vecdropdowndisplay() {
-    document.getElementById("vtextprepdd").classList.toggle("show");
-}
-
-function sortdropdowndisplay() {
-    document.getElementById("sortdd").classList.toggle("show");
-}
+(function() {
+    // Wire up all .dropbtn elements that carry a data-dropdown-id attribute.
+    var buttons = document.querySelectorAll('.dropbtn[data-dropdown-id]');
+    for (var i = 0; i < buttons.length; i++) {
+        (function(btn) {
+            btn.addEventListener('click', function() {
+                toggledropdown(btn.getAttribute('data-dropdown-id'));
+            });
+        })(buttons[i]);
+    }
+})();
 
 // Close the dropdown menu if the user clicks outside of it
 window.onclick = function(event) {
