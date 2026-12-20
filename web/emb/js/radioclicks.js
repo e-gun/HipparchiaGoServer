@@ -4,66 +4,41 @@
 //        (see LICENSE in the top level directory of the distribution)
 
 //
-// the radio ui-click options
+// DATA-DRIVEN TOGGLE HANDLERS
 //
+// Each entry wires up UI elements and fires setoptions asynchronously.
 
-$('#headwordindexing_y').click( function(){
-    setoptions('headwordindexing', 'yes'); $('#headwordindexingactive').show(); $('#headwordindexinginactive').hide();
+// --- Y/N radio pairs that also show/hide indicator icons ---------------
+
+const RADIO_ICONS = [
+    { opt: 'headwordindexing',  y:'#headwordindexing_y',   n:'#headwordindexing_n',   on:'#headwordindexingactive',  off:'#headwordindexinginactive' },
+    { opt: 'indexbyfrequency',  y:'#frequencyindexing_y',  n:'#frequencyindexing_n',  on:'#frequencyindexingactive',  off:'#frequencyindexinginactive' },
+    { opt: 'onehit',            y:'#onehit_y',             n:'#onehit_n',             on:'#onehitistrue',          off:'#onehitisfalse' },
+];
+
+RADIO_ICONS.forEach(function(r) {
+    $(r.y).click(function(){
+        setoptions(r.opt, 'yes'); $(r.on).show(); $(r.off).hide();
+    });
+    $(r.n).click(function(){
+        setoptions(r.opt, 'no');  $(r.off).show(); $(r.on).hide();
+    });
 });
 
-$('#headwordindexing_n').click( function(){
-    setoptions('headwordindexing', 'no'); $('#headwordindexinginactive').show(); $('#headwordindexingactive').hide();
+// --- Simple y/n radio pairs (no icon toggle) --------------------------
+
+const SIMPLE_RADIOS = [
+    { opt: 'extendedgraph',       y:'#extendedgraph_y',      n:'#extendedgraph_n' },
+    { opt: 'ldagraph',            y:'#ldagraph_y',           n:'#ldagraph_n' },
+    { opt: 'ldagraph2dimensions', y:'#ldagraph_2d',         n:'#ldagraph_3d' },
+];
+
+SIMPLE_RADIOS.forEach(function(r) {
+    $(r.y).click(function(){ setoptions(r.opt, 'yes'); });
+    $(r.n).click(function(){ setoptions(r.opt, 'no');  });
 });
 
-$('#darkmode_on').click( function(){
-    setoptions('darkmode', 'yes');
-    window.location.reload();
-});
-
-$('#darkmode_off').click( function(){
-    setoptions('darkmode', 'no');
-    window.location.reload();
-});
-
-$('#frequencyindexing_y').click( function(){
-    setoptions('indexbyfrequency', 'yes'); $('#frequencyindexingactive').show(); $('#frequencyindexinginactive').hide();
-});
-
-$('#frequencyindexing_n').click( function(){
-    setoptions('indexbyfrequency', 'no'); $('#frequencyindexinginactive').show(); $('#frequencyindexingactive').hide();
-});
-
-$('#extendedgraph_y').click( function(){
-    setoptions('extendedgraph', 'yes');
-});
-
-$('#extendedgraph_n').click( function(){
-    setoptions('extendedgraph', 'no');
-});
-
-$('#ldagraph_y').click( function(){
-    setoptions('ldagraph', 'yes');
-});
-
-$('#ldagraph_n').click( function(){
-    setoptions('ldagraph', 'no');
-});
-
-$('#ldagraph_2d').click( function(){
-    setoptions('ldagraph2dimensions', 'yes');
-});
-
-$('#ldagraph_3d').click( function(){
-    setoptions('ldagraph2dimensions', 'no');
-});
-
-$('#onehit_y').click( function(){
-    setoptions('onehit', 'yes'); $('#onehitistrue').show(); $('#onehitisfalse').hide();
-});
-
-$('#onehit_n').click( function(){
-    setoptions('onehit', 'no'); $('#onehitisfalse').show(); $('#onehitistrue').hide();
-});
+// --- Input style toggle (unique UI logic) -----------------------------
 
 $('#autofillinput').click( function(){
     setoptions('rawinputstyle', 'no'); $('#usingautoinput').show(); $('#usingrawinput').hide();
@@ -76,54 +51,38 @@ $('#manualinput').click( function(){
     hidemany(elementarray);
 });
 
-// Helper: set an option and run callbacks after the server acknowledges it.
-// Prevents race conditions where refreshselections/loadoptions fire before
-// the server-side session variable has been updated.
+// --- Checkboxes that need refreshselections + loadoptions after set ----
+// These use setoptionsthen so the callback fires only after the server
+// has acknowledged the option change.
+
 function setoptionsthen(sessionvar, value, callback) {
     setoptions(sessionvar, value).then(callback);
 }
 
-$('#includespuria').change(function() {
-    setoptionsthen('spuria', this.checked ? 'yes' : 'no', function(){ refreshselections(); loadoptions(); });
+const CHECKBOXES_WITH_REFRESH = [
+    'spuria', 'varia', 'incerta',
+    'greekcorpus', 'latincorpus', 'inscriptioncorpus',
+    'papyruscorpus', 'christiancorpus',
+    'vocbycount', 'vocscansion',
+];
+
+// Map session-var names to their checkbox IDs where they differ.
+const CHECKBOX_ID_MAP = {
+    spuria:  '#includespuria',
+    varia:   '#includevaria',
+    incerta: '#includeincerta',
+};
+
+CHECKBOXES_WITH_REFRESH.forEach(function(v) {
+    var id = CHECKBOX_ID_MAP[v] || '#' + v;
+    $(id).change(function(){
+        setoptionsthen(v, this.checked ? 'yes' : 'no', function(){ refreshselections(); loadoptions(); });
+    });
 });
 
-$('#includevaria').change(function() {
-    setoptionsthen('varia', this.checked ? 'yes' : 'no', function(){ refreshselections(); loadoptions(); });
-});
-
-$('#includeincerta').change(function() {
-    setoptionsthen('incerta', this.checked ? 'yes' : 'no', function(){ refreshselections(); loadoptions(); });
-});
-
-$('#greekcorpus').change(function() {
-    setoptionsthen('greekcorpus', this.checked ? 'yes' : 'no', function(){ refreshselections(); loadoptions(); });
-});
-
-$('#latincorpus').change(function() {
-    setoptionsthen('latincorpus', this.checked ? 'yes' : 'no', function(){ refreshselections(); loadoptions(); });
-});
-
-$('#inscriptioncorpus').change(function() {
-    setoptionsthen('inscriptioncorpus', this.checked ? 'yes' : 'no', function(){ refreshselections(); loadoptions(); });
-});
-
-$('#papyruscorpus').change(function() {
-    setoptionsthen('papyruscorpus', this.checked ? 'yes' : 'no', function(){ refreshselections(); loadoptions(); });
-});
-
-$('#christiancorpus').change(function() {
-    setoptionsthen('christiancorpus', this.checked ? 'yes' : 'no', function(){ refreshselections(); loadoptions(); });
-});
-
-$('#vocbycount').change(function() {
-    setoptionsthen('vocbycount', this.checked ? 'yes' : 'no', function(){ refreshselections(); loadoptions(); });
-});
-
-$('#vocscansion').change(function() {
-    setoptionsthen('vocscansion', this.checked ? 'yes' : 'no', function(){ refreshselections(); loadoptions(); });
-});
-
-// lemmata and vectors
+//
+// LEMMATA AND VECTORS
+//
 
 $('#isvectorsearch').change(function() {
     if(this.checked) {
