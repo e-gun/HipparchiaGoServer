@@ -19,6 +19,9 @@ const (
 	USEGZIP             = false
 	WSPOLLINGPAUSE      = 10000000 * 10 // 10000000 * 10 = every .1s
 
+	POLICINGREDIRRESPSTR  = "https://127.0.0.1/i_was_blacklisted_because_of_too_many_404s"
+	POLICINGREDIRRESPCODE = 418 // but if pr.BlacklistAndRedirect is set in echoserver.go this is meaningless
+
 	// WebSocket ping/pong and deadlines: keep dead connections from hanging goroutines
 	WSPINGINTERVAL    = 30 * time.Second // how often we send a ping
 	WSPONGWAIT        = 5 * time.Second  // max time to wait for a pong (read deadline)

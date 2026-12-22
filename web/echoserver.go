@@ -158,19 +158,30 @@ func policing(e *echo.Echo) {
 	// the defaults for the first two are:
 	// BlacklistAndRedirect and 418; but the use of the former means that the latter is not going to be relevant
 
-	pr.RedirectURL = "https://127.0.0.1/i_was_blacklisted_because_of_too_many_404s"
+	prcfg := pr.GetConfig()
+
+	// prcfg.StartBlack = []string{"1.1.1.1"}
+	// prcfg.AlwaysWhite = []string{lnch.Config.HostIP}
+	prcfg.RedirectURL = vv.POLICINGREDIRRESPSTR
+	prcfg.LockoutResponseCode = vv.POLICINGREDIRRESPCODE
+	prcfg.LockoutResponseFnc = pr.BlacklistAndRedirect
+
+	if !lnch.Config.BlackAndWhite {
+		prcfg.Emit = prcfg.Emit.WithColors()
+	}
+
+	if lnch.Config.TickerActive || lnch.Config.LogToFile {
+		prcfg.Emit.E = Msg.EmitToFile
+	} else {
+		prcfg.Emit.E = Msg.AlwaysEmit
+	}
+
+	pr.SetConfig(prcfg)
 
 	e.Use(pr.PoliceRequestAndResponseV5)
 	go pr.ResponseStatsKeeper()
 	go pr.IPBlacklistKeeper()
-	if !lnch.Config.BlackAndWhite {
-		pr.Emit.ColorOn()
-	}
-	if lnch.Config.TickerActive || lnch.Config.LogToFile {
-		pr.Emit.E = Msg.EmitToFile
-	} else {
-		pr.Emit.E = Msg.AlwaysEmit
-	}
+
 }
 
 func candossl() bool {
