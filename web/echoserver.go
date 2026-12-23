@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -40,6 +41,13 @@ func init() {
 func StartEchoServer() {
 	e := echo.New()
 	configureecho(e)
+
+	if lnch.Config.HostIP != "127.0.0.1" {
+		// also assume that internet exposure yields scanning attempts that will spam 404s & 500s; block IPs that do this
+		statscancel, blacklistcancel := policing(e)
+		defer statscancel()
+		defer blacklistcancel()
+	}
 
 	//
 	// the next block is all about logging
@@ -96,11 +104,11 @@ func StartEchoServer() {
 
 	<-sigchan // block until SIGINT/SIGTERM received
 
-	gracefulexitecho()
+	gracefulexitfromecho()
 }
 
-// gracefulexitecho - drain in-flight requests and shut down the HTTP/HTTPS server; close db pool if available
-func gracefulexitecho() {
+// gracefulexitfromecho - drain in-flight requests and shut down the HTTP/HTTPS server; close db pool if available
+func gracefulexitfromecho() {
 	const (
 		STOPPING = "C4shutdown signal receivedC0"
 		FAILED   = "gracefulexitecho(): server shutdown failed: %v"
@@ -124,10 +132,6 @@ func gracefulexitecho() {
 }
 
 func configureecho(e *echo.Echo) {
-	if lnch.Config.Authenticate {
-		// also assume that internet exposure yields scanning attempts that will spam 404s & 500s; block IPs that do this
-		policing(e)
-	}
 
 	e.Use(middleware.RateLimiter(middleware.NewRateLimiterMemoryStore(vv.MAXECHOREQPERSECONDPERIP)))
 
@@ -146,22 +150,15 @@ func configureecho(e *echo.Echo) {
 	default:
 		e.IPExtractor = echo.ExtractIPDirect()
 	}
-
+	return
 }
 
-func policing(e *echo.Echo) {
-	// pr has variables:
-	// LockoutResponseFnc: either `BlacklistAndRedirect` or `BlacklistAndSendError`
-	// LockoutResponseCode: either `403` or `418`
-	// RedirectURL: "https://127.0.0.1" (default)
-
-	// the defaults for the first two are:
-	// BlacklistAndRedirect and 418; but the use of the former means that the latter is not going to be relevant
-
+func policing(e *echo.Echo) (context.CancelFunc, context.CancelFunc) {
 	prcfg := pr.GetConfig()
 
 	// prcfg.StartBlack = []string{"1.1.1.1"}
-	// prcfg.AlwaysWhite = []string{lnch.Config.HostIP}
+	// prcfg.AlwaysWhite = []string{lnch.Config.HostIP} // uncommenting this will make debugging hard
+
 	prcfg.RedirectURL = vv.POLICINGREDIRRESPSTR
 	prcfg.LockoutResponseCode = vv.POLICINGREDIRRESPCODE
 	prcfg.LockoutResponseFnc = pr.BlacklistAndRedirect
@@ -176,12 +173,19 @@ func policing(e *echo.Echo) {
 		prcfg.Emit.E = Msg.AlwaysEmit
 	}
 
+	prcfg.IPExtractor = func(c *echo.Context) string {
+		remoteipaddr, _, _ := net.SplitHostPort(c.Request().RemoteAddr)
+		return remoteipaddr
+	}
+
 	pr.SetConfig(prcfg)
 
 	e.Use(pr.PoliceRequestAndResponseV5)
-	go pr.ResponseStatsKeeper()
-	go pr.IPBlacklistKeeper()
 
+	cancelstatkeeper := pr.ResponseStatsKeeper()
+	cancelblacklist := pr.IPBlacklistKeeper()
+
+	return cancelstatkeeper, cancelblacklist
 }
 
 func candossl() bool {

@@ -4,9 +4,9 @@ go 1.26.1
 
 require (
 	github.com/e-gun/lastnlines v0.1.0
-	github.com/e-gun/nlp v0.0.3-0.20261217220621-5691bf1cbe21
-	github.com/e-gun/policeresponses v0.2.1-0.20261221143603-5db40d3c0e26
-	github.com/e-gun/tsnemp v0.1.8-0.20261221023825-359108db69d3
+	github.com/e-gun/nlp v0.1.1
+	github.com/e-gun/policeresponses v0.3.0
+	github.com/e-gun/tsnemp v0.2.0
 	github.com/e-gun/wego v0.3.0
 	github.com/go-echarts/go-echarts/v2 v2.7.3
 	github.com/google/uuid v1.6.0
@@ -16,7 +16,7 @@ require (
 	github.com/olekukonko/tablewriter v1.1.5
 	github.com/pkg/profile v1.7.0
 	github.com/rs/zerolog v1.35.1
-	golang.org/x/exp v0.0.0-20261218190411-d2ce13eaf1d9
+	golang.org/x/exp v0.0.0-20261221221335-b60be12c2001
 	golang.org/x/text v0.45.0
 	gonum.org/v1/gonum v0.18.0
 )
@@ -39,7 +39,7 @@ require (
 	github.com/jackc/puddle/v2 v2.2.4 // indirect
 	github.com/mattn/go-colorable v0.1.16 // indirect
 	github.com/mattn/go-isatty v0.0.24 // indirect
-	github.com/mattn/go-runewidth v0.0.33 // indirect
+	github.com/mattn/go-runewidth v0.0.34 // indirect
 	github.com/nxadm/tail v1.4.11 // indirect
 	github.com/olekukonko/cat v0.0.0-20250911104152-50322a0618f6 // indirect
 	github.com/olekukonko/errors v1.3.0 // indirect
