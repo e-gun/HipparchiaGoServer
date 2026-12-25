@@ -6,22 +6,17 @@
 package vlt
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"strings"
 	"sync"
 	"time"
 
+	"github.com/coder/websocket"
 	"github.com/e-gun/HipparchiaGoServer/internal/lnch"
 	"github.com/e-gun/HipparchiaGoServer/internal/vv"
-	"github.com/gorilla/websocket"
 )
-
-// consider "github.com/coder/websocket" instead as gorilla is marked as unmaintained
-// but see commit 4f055e3 which implements it with minor changes to "wsmessage.go" and "rt-websocket.go"
-// a build from that code will have websockets that work on macOS locally but show no WS data on freebsd networked
-// AND the completed search does not get pulled from the map so you will get maxsearches errors really fast
-// a very odd/surprising result; not exactly worth tracking down at the moment since just retaining gorilla is fine
 
 var Msg = lnch.NewMessageMakerWithDefaults()
 
@@ -34,7 +29,7 @@ type WSClient struct {
 	Conn  *websocket.Conn
 	Pool  *wspool
 	Done  chan struct{}
-	wrmtx sync.Mutex // guards all Conn.WriteMessage() calls
+	wrmtx sync.Mutex // guards all Conn.Write() calls
 }
 
 type polldata struct {
@@ -64,17 +59,17 @@ type wsjsout struct {
 }
 
 // ReceiveID - get the searchID from the client; record it; then exit
-func (c *WSClient) ReceiveID() {
+func (c *WSClient) ReceiveID(ctx context.Context) {
 	const (
 		FAIL1 = `WSClient.ReceiveID() failed`
 		FAIL2 = `WSClient.ReceiveID() never received the search id`
 	)
 
-	quit := time.Now().Add(time.Second * 1)
+	readCtx, readCancel := context.WithTimeout(ctx, time.Second)
+	defer readCancel()
 
 	for {
-		c.Conn.SetReadDeadline(quit)
-		_, m, err := c.Conn.ReadMessage()
+		_, m, err := c.Conn.Read(readCtx)
 		if err != nil {
 			Msg.FYI(FAIL1)
 			return
@@ -88,15 +83,17 @@ func (c *WSClient) ReceiveID() {
 			break
 		}
 
-		if time.Now().After(quit) {
+		select {
+		case <-readCtx.Done():
 			Msg.FYI(FAIL2)
-			break
+			return
+		default:
 		}
 	}
 }
 
 // WSMessageLoop - output the constantly updated search progress to the websocket; then exit
-func (c *WSClient) WSMessageLoop() {
+func (c *WSClient) WSMessageLoop(ctx context.Context) {
 	const (
 		SUCCESS   = `WSClient.WSMessageLoop() found '%s' in the SearchMap`
 		VECAPPEND = `<br><span class="smallerthannormal">%s</span>`
@@ -136,6 +133,12 @@ func (c *WSClient) WSMessageLoop() {
 
 	// [b] loop until search finishes (but it might already be over...)
 	for {
+		select {
+		case <-ctx.Done():
+			return
+		default:
+		}
+
 		srchinfo := getsrchinfo()
 		if srchinfo.Exists {
 			pd.Remain = srchinfo.Remain
@@ -178,14 +181,15 @@ func (pool *wspool) WSPoolStartListening() {
 		for cl := range pool.ClientMap {
 			if cl.ID == jso.ID {
 				cl.wrmtx.Lock()
-				cl.Conn.SetWriteDeadline(time.Now().Add(vv.WSWRITEDEADLINE))
+				writeCtx, writeCancel := context.WithTimeout(context.Background(), vv.WSWRITEDEADLINE)
 				js, y := json.Marshal(jso)
 				Msg.EC(y)
-				e := cl.Conn.WriteMessage(websocket.TextMessage, js)
+				e := cl.Conn.Write(writeCtx, websocket.MessageText, js)
+				writeCancel()
 				cl.wrmtx.Unlock()
 				if e != nil {
 					Msg.WARN(fmt.Sprintf(MSG2, jso.ID))
-					cl.Conn.Close()
+					cl.Conn.Close(websocket.StatusAbnormalClosure, "write error")
 					delete(pool.ClientMap, cl)
 				}
 			}
@@ -291,26 +295,4 @@ func formatpoll(pd polldata) string {
 	return htm
 }
 
-// WSPinger - send periodic pings to the client so the pong handler resets the read deadline;
-// exit when c.Done is closed or the connection can no longer accept a write. [quen3.6]
-func WSPinger(c *WSClient) {
-	ticker := time.NewTicker(vv.WSPINGINTERVAL)
-	defer ticker.Stop()
-
-	for {
-		select {
-		case <-c.Done:
-			return
-		case <-ticker.C:
-			c.wrmtx.Lock()
-			c.Conn.SetWriteDeadline(time.Now().Add(vv.WSWRITEDEADLINE))
-			if err := c.Conn.WriteMessage(websocket.PingMessage, nil); err != nil {
-				c.wrmtx.Unlock()
-				// write to a dead connection; closing so the client is removed from the pool
-				c.Conn.Close()
-				return
-			}
-			c.wrmtx.Unlock()
-		}
-	}
-}
+// (WSPinger removed: coder/websocket handles ping/pong automatically via AcceptOptions callbacks)

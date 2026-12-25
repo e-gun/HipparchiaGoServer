@@ -6,12 +6,10 @@
 package web
 
 import (
-	"net/http"
-	"time"
+	"context"
 
+	"github.com/coder/websocket"
 	"github.com/e-gun/HipparchiaGoServer/internal/vlt"
-	"github.com/e-gun/HipparchiaGoServer/internal/vv"
-	"github.com/gorilla/websocket"
 	"github.com/labstack/echo/v5"
 )
 
@@ -30,29 +28,20 @@ func RtWebsocket(c *echo.Context) error {
 		return nil
 	}
 
-	wsug := websocket.Upgrader{
-		ReadBufferSize:  vv.WSCONNREADBUFFER,
-		WriteBufferSize: vv.WSCONNWRITEBUFFER,
-		CheckOrigin: func(r *http.Request) bool {
-			return true // allow all origins; HGS does not serve cross-origin JS
-		},
-	}
-
-	ws, err := wsug.Upgrade(c.Response(), c.Request(), nil)
+	ws, err := websocket.Accept(c.Response(), c.Request(), &websocket.AcceptOptions{
+		InsecureSkipVerify: true, // allow all origins; HGS does not serve cross-origin JS
+	})
 	if err != nil {
 		Msg.NOTE(FAILCON)
 		return nil
 	}
 
-	// Set the initial read deadline; the pong handler resets it each time a
-	// pong frame is received in response to our periodic pings.  Without this
-	// an idle or dropped connection would block ReadMessage forever.
-	ws.SetReadDeadline(time.Now().Add(vv.WSREADDEADLINE))
-	ws.SetPongHandler(func(appData string) error {
-		ws.SetReadDeadline(time.Now().Add(vv.WSREADDEADLINE))
-		return nil
-	})
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
 
+	// coder/websocket handles pings/pongs automatically.
+	// Connection lifecycle is managed through context cancellation:
+	// when the JS side drops or Read/Write returns an error, we clean up.
 	progresspoll := &vlt.WSClient{
 		Conn: ws,
 		Pool: vlt.WebsocketPool,
@@ -60,12 +49,13 @@ func RtWebsocket(c *echo.Context) error {
 	}
 
 	vlt.WebsocketPool.Add <- progresspoll
-	go vlt.WSPinger(progresspoll)
 
-	progresspoll.ReceiveID()
-	progresspoll.WSMessageLoop()
+	progresspoll.ReceiveID(ctx)
+	progresspoll.WSMessageLoop(ctx)
 
-	close(progresspoll.Done) // stop the pinger goroutine
+	cancel()
+	ws.Close(websocket.StatusNormalClosure, "")
+	close(progresspoll.Done) // stop any lingering goroutine
 	vlt.WebsocketPool.Remove <- progresspoll
 	return nil
 }

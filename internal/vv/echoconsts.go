@@ -22,11 +22,6 @@ const (
 	POLICINGREDIRRESPSTR  = "https://127.0.0.1/i_was_blacklisted_because_of_too_many_404s"
 	POLICINGREDIRRESPCODE = 418 // but if pr.BlacklistAndRedirect is set in echoserver.go this is meaningless
 
-	// WebSocket ping/pong and deadlines: keep dead connections from hanging goroutines
-	WSPINGINTERVAL    = 30 * time.Second // how often we send a ping
-	WSPONGWAIT        = 5 * time.Second  // max time to wait for a pong (read deadline)
-	WSREADDEADLINE    = 60 * time.Second // initial read deadline; also set by the pong handler
-	WSWRITEDEADLINE   = 10 * time.Second // max time for a single WriteMessage in the pool listener
-	WSCONNREADBUFFER  = 4096             // bytes for the read buffer (text progress messages are small)
-	WSCONNWRITEBUFFER = 4096             // bytes for the write buffer
+	// WebSocket timeouts (coder/websocket uses context-based deadlines, not gorilla-style Set*Deadline)
+	WSWRITEDEADLINE = 10 * time.Second // max duration for a single Write in the pool listener
 )

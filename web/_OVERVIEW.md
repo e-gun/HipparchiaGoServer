@@ -6,7 +6,7 @@ Selection management (`rt-selection.go`) is the largest single file at 1034 line
 
 The vectorbot (`rt-vectorbot.go`) is an internal-only background process that auto-generates nearest-neighbor models per author at startup when `-av` is passed, throttling its own HTTP requests to avoid tripping the rate limiter. 
 
-Embedded assets are served through `rt-embedding.go` from a Go `embed.FS`, and CSS is dynamically assembled by `rt-embhcss.go` from 13 component files with font `@font-face` directives templated per-session. Depends on every internal package (`base/gen`, `base/str`, `db`, `format`, `lnch`, `mps`, `search`, `vec`, `vlt`, `vv`, `debug`, `clr`, `mm`) plus external: `echo/v5`, `gorilla/websocket`, `nlp`, `gonum/mat`, `zerolog`, `pgxpool`, `google/uuid`, and `golang.org/x/text`.
+Embedded assets are served through `rt-embedding.go` from a Go `embed.FS`, and CSS is dynamically assembled by `rt-embhcss.go` from 13 component files with font `@font-face` directives templated per-session. Depends on every internal package (`base/gen`, `base/str`, `db`, `format`, `lnch`, `mps`, `search`, `vec`, `vlt`, `vv`, `debug`, `clr`, `mm`) plus external: `echo/v5`, `coder/websocket`, `nlp`, `gonum/mat`, `zerolog`, `pgxpool`, `google/uuid`, and `golang.org/x/text`.
 
 ```
 web/  (23 files, excluding emb/)
@@ -348,7 +348,7 @@ web/  (23 files, excluding emb/)
                                                 (up to MAXDFNS = 20)
 
 └── rt-websocket.go                  — WebSocket upgrade handler: the bridge from HTTP to the WS infrastructure in vlt:
-                                        RtWebsocket()                       — validates auth, upgrades via gorilla/websocket.Upgrader, 
+                                        RtWebsocket()                       — validates auth, upgrades via coder/websocket.Accept, 
                                                 creates a vlt.WSClient pointing to the global WebsocketPool, 
                                                 adds it to pool.Add channel, then blocks sequentially on 
                                                 ReceiveID() (wait for search ID from JS) and WSMessageLoop() 

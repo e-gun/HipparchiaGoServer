@@ -3,6 +3,7 @@ module github.com/e-gun/HipparchiaGoServer
 go 1.26.1
 
 require (
+	github.com/coder/websocket v1.8.14
 	github.com/e-gun/lastnlines v0.1.0
 	github.com/e-gun/nlp v0.1.1
 	github.com/e-gun/policeresponses v0.3.0
@@ -10,7 +11,6 @@ require (
 	github.com/e-gun/wego v0.3.0
 	github.com/go-echarts/go-echarts/v2 v2.7.3
 	github.com/google/uuid v1.6.0
-	github.com/gorilla/websocket v1.5.3
 	github.com/jackc/pgx/v5 v5.13.0
 	github.com/labstack/echo/v5 v5.5.0
 	github.com/olekukonko/tablewriter v1.1.5
