@@ -3,6 +3,21 @@
 //    License: GNU GENERAL PUBLIC LICENSE 3
 //        (see LICENSE in the top level directory of the distribution)
 
+/**
+ * autocomplete.js
+ * ===============
+ * Drives all autocomplete-driven selection workflows on the front page:
+ *   - Picking an author, then narrowing down to a specific work.
+ *   - Building a hierarchical "locus" reference (book | chapter | section | …)
+ *     across up to 6 levels using cascading autocomplete boxes.
+ *   - Adding or excluding selections from the active search list via the server.
+ *   - Filtering by genre, location/provenance, and lemma-based searches.
+ *
+ * The constants at the top define the fixed widths of ID segments embedded in
+ * display strings (e.g. "M. Tullius Cicero [lt0474]").  These must stay in sync
+ * with vv.corporaconst.go on the server side.
+ */
+
 //
 // KEY CONSTANTS
 //
@@ -13,17 +28,33 @@
 // the values here *must* match the corresponding values in `vv.corporaconst.go` and a change in one file
 // requires and edit to the other
 
+/** Length of the work-ID segment inside a universal ID, e.g. "001" in "gr0007w001". */
 const WORKNAMELEN = 3;
+
+/** Length of the corpus-prefix portion (e.g. "lt", "gr"), always 3 including separator. */
 const CORPPREFIXLEN = 3;
+
+/** Length of the author-number portion, e.g. "0474" in "lt0474". */
 const AUTHNAMELEN = 4;
+
+/** Combined length: corpus-prefix + author-number (used when slicing display strings). */
 const AUIDLEN = CORPPREFIXLEN + AUTHNAMELEN;
 
+/** Maximum hierarchical depth for a locus reference (book | chapter | …). */
 const NUMBEROFLEVELS = 6;
 
 //
 // AUTHORS
 //
 
+/**
+ * reloadselections() – Re-renders the selections/exclusions panels from server data.
+ *
+ * @param {Object} selectiondata - JSON from /selection/fetch containing:
+ *   - timeexclusions, selections, exclusions (HTML fragments)
+ *   - numberofselections (int)
+ *   - newjs (inline script fragment to inject)
+ */
 function reloadselections(selectiondata){
     hidemany(endpointbuttons);
     let holder = $('#selectionscriptholder');
@@ -40,6 +71,11 @@ function reloadselections(selectiondata){
     holder.html(selectiondata['newjs']);
     }
 
+/**
+ * reloadAuthorlist() – Resets the UI to a clean state and fetches the current
+ * selections from the server.  Hides all work/endpoint controls until an author
+ * is picked again.
+ */
 function reloadAuthorlist(){
     let ids = ['#lexica', '#authorholdings', '#selectionendpoint'];
     hidemany(ids);
@@ -53,6 +89,10 @@ function reloadAuthorlist(){
     });
 }
 
+/**
+ * resetworksautocomplete() – Clears all work and endpoint fields and restores the
+ * "post-author-pick" UI state so the user can choose a new work.
+ */
 function resetworksautocomplete(){
     showmany(postauthorpickui);
     hidemany(inputids);
@@ -63,6 +103,16 @@ function resetworksautocomplete(){
 }
 
 
+/**
+ * Author autocomplete widget.
+ *
+ * When the user selects an author (e.g. "M. Tullius Cicero [lt0474]"), the handler
+ * extracts the author ID from brackets, loads that author's works via loadWorklist(),
+ * and stores the raw value in #authorendpoint for endpoint-copying later.
+ *
+ * Handles both mouse-click and keyboard selection (jQuery UI quirk: click events
+ * need an extra unwrap of originalEvent to find the real event type).
+ */
 $('#authorsautocomplete').autocomplete({
     change: reloadAuthorlist(),
     source: "/hints/author/_",
@@ -95,6 +145,14 @@ $('#authorsautocomplete').autocomplete({
     });
 
 
+/**
+ * "#addauthortosearchlist" click handler.
+ *
+ * Adds the currently selected author (optionally narrowed to a work and/or locus
+ * range) to the server-side inclusion list.  Supports two input modes:
+ *   - Autofill mode (#autofillinput checked): uses level-based autocomplete boxes.
+ *   - Raw-entry mode: uses free-text #rawlocationinput and #rawendpointinput.
+ */
 $('#addauthortosearchlist').click( function() {
         let name = $('#authorsautocomplete').val();
         let authorid = name.slice(-1 * (AUIDLEN + 1), -1);
@@ -158,6 +216,12 @@ $('#addauthortosearchlist').click( function() {
 });
 
 
+/**
+ * "#excludeauthorfromsearchlist" click handler.
+ *
+ * Mirror of addauthortosearchlist but appends &exclude=t to every request so the
+ * server creates an exclusion rule instead of an inclusion rule.
+ */
 $('#excludeauthorfromsearchlist').click( function() {
         let name = $('#authorsautocomplete').val();
         let authorid = name.slice(-1 * (AUIDLEN + 1), -1);
@@ -218,6 +282,12 @@ $('#excludeauthorfromsearchlist').click( function() {
 // WORKS
 //
 
+/**
+ * loadWorklist() – Fetches the list of works for a given author number and populates
+ * the #worksautocomplete widget.  Also hides endpoint UI until a work is chosen.
+ *
+ * @param {string} authornumber - e.g. "lt0474"
+ */
 function loadWorklist(authornumber){
     $('#fromnotice').hide();
     $('#endpointnotice').hide();
@@ -234,6 +304,14 @@ function loadWorklist(authornumber){
 }
 
 
+/**
+ * Work autocomplete widget.
+ *
+ * On focus: prepares the next-level UI (either level autocompletes for autofill mode,
+ * or a sample citation placeholder for raw-entry mode).
+ *
+ * On select: records the chosen work in #workendpoint and shows the endpoint toggle arrows.
+ */
 $('#worksautocomplete').autocomplete({
     focus: function (event, ui) {
         resetworksautocomplete();
@@ -253,6 +331,10 @@ $('#worksautocomplete').autocomplete({
      }
 });
 
+/**
+ * toggleendpointarrows() – Shows the "closed" endpoint arrow button when both
+ * endpoint-state buttons are currently hidden (i.e. nothing is showing yet).
+ */
 function toggleendpointarrows() {
     let isclosed = $('#endpointbutton-isclosed');
     let isopen = $('#endpointbutton-isopen');
@@ -269,6 +351,11 @@ function toggleendpointarrows() {
 // async issue: if you type "1" then click "12" from the pulldown, locusdataloader() can read "1" before "12" arrives
 // and so you will get the values appropriate to "1" in the next box not the values that go with "12"
 
+/**
+ * waitAndReturnLocusValue() – Returns a Promise that resolves to the concatenated
+ * locus string after a short 3 ms delay, allowing autocomplete source arrays to
+ * settle before the value is read.
+ */
 function waitAndReturnLocusValue() {
     return new Promise(resolve => {
         setTimeout(() => {
@@ -278,6 +365,10 @@ function waitAndReturnLocusValue() {
     });
 }
 
+/**
+ * waitAndReturnEndPointLocusValue() – Same as above but reads from the endpoint
+ * (destination) level boxes instead of the start-point boxes.
+ */
 function waitAndReturnEndPointLocusValue() {
     return new Promise(resolve => {
         setTimeout(() => {
@@ -287,6 +378,12 @@ function waitAndReturnEndPointLocusValue() {
     });
 }
 
+/**
+ * locusdataloader() – Concatenates the values of level05 … level00 into a pipe-
+ * delimited string, e.g. "2|5|189|7".  Trailing empty levels are dropped.
+ *
+ * @returns {string} pipe-delimited locus reference
+ */
 function locusdataloader() {
     let l5 = document.getElementById("level05").value;
     let l4 = document.getElementById("level04").value;
@@ -302,6 +399,12 @@ function locusdataloader() {
     return locusdata;
 }
 
+/**
+ * endpointdataloader() – Same as locusdataloader but reads from the "endpoint"
+ * suffix boxes (level05endpoint … level00endpoint).
+ *
+ * @returns {string} pipe-delimited endpoint reference
+ */
 function endpointdataloader() {
     let l5 = $('#level05endpoint').val();
     let l4 = $('#level04endpoint').val();
@@ -318,6 +421,14 @@ function endpointdataloader() {
     return locusdata;
 }
 
+/**
+ * loadsamplecitation() – Fetches a sample citation range for the given author/work
+ * and sets it as placeholder text on both raw-location inputs.  Example:
+ * "Cic., In Verr" → "(2.5.189.7 to 2.5.189.7)".
+ *
+ * @param {string} author - author ID e.g. "lt0474"
+ * @param {string} work   - work number e.g. "043"
+ */
 function loadsamplecitation(author, work) {
     // we are using the maual input style on the web page
     // so we need some hint on how to do things: check the end line for a sample citation
@@ -331,6 +442,19 @@ function loadsamplecitation(author, work) {
     });
 }
 
+/**
+ * loadLevellist() – Fetches the next hierarchical level for a work (book, chapter,
+ * section, …) and wires an autocomplete onto it.  Called recursively as the user
+ * drills deeper into the hierarchy.
+ *
+ * Also sets up the corresponding endpoint autocomplete so the user can define a
+ * range (start → end).
+ *
+ * @param {string} author    - author ID
+ * @param {string} work      - work number
+ * @param {string} pariallocus - pipe-delimited locus built so far, or "firstline" to start fresh.
+ *                               Sent to /get/json/workstructure/{author}/{work}[/{partiallocus}]
+ */
 function loadLevellist(author, work, pariallocus){
     // the server is hoping to be sent something like:
     //
@@ -380,11 +504,13 @@ function loadLevellist(author, work, pariallocus){
                 if (!workboxval) { openbutton.hide(); closebutton.hide(); }
             }});
 
+        // Sync the endpoint box one level ahead with the current start-point value.
         let endpointlevel = atlevel+1;
         let endpointbox = '#level0'+String(endpointlevel)+'endpoint';
         let startpointbox = '#level0'+endpointlevel;
         $(endpointbox).val($(startpointbox).val());
 
+        // Wire the current-level endpoint autocomplete.
         let generateendpoint = '#level0'+String(atlevel)+'endpoint';
         if ( low !== '-9999') { $(generateendpoint).prop('placeholder', '('+label+' '+String(low)+' to '+String(high)+')'); }
         else { $(generateendpoint).prop('placeholder', '(awaiting a valid selection...)'); }
@@ -398,6 +524,15 @@ function loadLevellist(author, work, pariallocus){
 }
 
 
+/**
+ * endpointloadLevellist() – Same as loadLevellist but only drives the endpoint
+ * (destination) boxes.  Called after an endpoint level value is chosen so the
+ * next-deeper endpoint autocomplete can be populated.
+ *
+ * @param {string} author    - author ID
+ * @param {string} work      - work number
+ * @param {string} pariallocus - pipe-delimited partial locus built so far.
+ */
 function endpointloadLevellist(author, work, pariallocus){
     // python is hoping to be sent something like:
     //
@@ -442,22 +577,32 @@ function endpointloadLevellist(author, work, pariallocus){
 // GENRES
 //
 
+/** Autocomplete for author-level genre filtering; sources from /hints/authgenre/_. */
 $('#genresautocomplete').autocomplete({
     source: '/hints/authgenre/_'
     });
 
+/** Autocomplete for work-level genre filtering; sources from /hints/workgenre/_. */
 $('#workgenresautocomplete').autocomplete({
     source: '/hints/workgenre/_'
     });
 
+/** Autocomplete for author location/provenance; sources from /hints/authlocation/_. */
 $('#locationsautocomplete').autocomplete({
     source: '/hints/authlocation/_'
     });
 
+/** Autocomplete for work provenance; sources from /hints/worklocation/_. */
 $('#provenanceautocomplete').autocomplete({
     source: '/hints/worklocation/_'
     });
 
+/**
+ * "#pickgenrebutton" click handler.
+ *
+ * Sends the current genre / location / provenance values to /selection/make/_ as
+ * inclusion filters (one or more).  Clears the category autofill boxes afterward.
+ */
 $('#pickgenrebutton').click( function() {
         let genre = $('#genresautocomplete').val();
         let wkgenre = $('#workgenresautocomplete').val();
@@ -490,6 +635,12 @@ $('#pickgenrebutton').click( function() {
 
 
 
+/**
+ * "#excludegenrebutton" click handler.
+ *
+ * Same as pickgenrebutton but appends &exclude=t to each request so the server
+ * creates exclusion rules instead of inclusion rules.
+ */
 $('#excludegenrebutton').click( function() {
         let genre = $('#genresautocomplete').val();
         let wkgenre = $('#workgenresautocomplete').val();
@@ -526,14 +677,17 @@ $('#excludegenrebutton').click( function() {
 // LEMMATA
 //
 
+/** Autocomplete for the primary lemma search form. */
 $('#lemmatasearchform').autocomplete({
     source: '/hints/lemmata/_'
     });
 
+/** Autocomplete for the proximate (near-word) lemma search form. */
 $('#proximatelemmatasearchform').autocomplete({
     source: '/hints/lemmata/_'
     });
 
+/** Autocomplete inputs for analogy queries (A is to B as C is to ?). */
 $('#analogiesinputA').autocomplete({
     source: '/hints/lemmata/_'
     });
